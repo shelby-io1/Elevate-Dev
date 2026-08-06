@@ -210,6 +210,21 @@
         els.forEach(function (el) { io.observe(el); });
     }
 
+    /* ---------- Admin Portal link in the Explore section ---------- */
+    function initAdminFooterLink() {
+        var link = '<li><a href="admin.html" target="_blank" rel="noopener" class="text-gray-400 hover:text-cyan-400 transition-colors">Admin Portal</a></li>';
+        Array.prototype.forEach.call(document.querySelectorAll('footer'), function (footer) {
+            var headings = footer.querySelectorAll('h4');
+            Array.prototype.forEach.call(headings, function (h) {
+                if ((h.textContent || '').trim() === 'Explore' && h.nextElementSibling && h.nextElementSibling.tagName === 'UL') {
+                    var ul = h.nextElementSibling;
+                    if (ul.querySelector('a[href="admin.html"]')) return;
+                    ul.insertAdjacentHTML('beforeend', link);
+                }
+            });
+        });
+    }
+
     /* ---------- Pause CSS background animations while scrolling ---------- */
     function initBgScrollPause() {
         var body = document.body;
@@ -234,6 +249,7 @@
         try { initParticleField(); } catch (e) { console.warn('[ElevateDev] particle field skipped:', e.message); }
         try { initStatCounters(); } catch (e) { console.warn('[ElevateDev] stat counters skipped:', e.message); }
         try { initBgScrollPause(); } catch (e) { console.warn('[ElevateDev] bg scroll pause skipped:', e.message); }
+        try { initAdminFooterLink(); } catch (e) { console.warn('[ElevateDev] admin footer link skipped:', e.message); }
     }
 
     if (document.readyState === 'loading') {

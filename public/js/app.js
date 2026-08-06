@@ -61,6 +61,26 @@
         }
 
         // ============================================
+        // === CATALOG DATA (DB-backed, with fallback) ===
+        // ============================================
+        // Internship tracks and training courses are managed by the admin
+        // panel and served through GET /api/catalogs. If the fetch fails
+        // or returns nothing (offline / static hosting), the hardcoded
+        // fallback arrays below are used instead.
+        const CATALOG_API_URL = '/api/catalogs';
+        let catalogPromise = null;
+
+        function getCatalog() {
+            if (!catalogPromise) {
+                catalogPromise = fetch(CATALOG_API_URL, { credentials: 'same-origin' })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((payload) => (payload && payload.success && payload.data ? payload.data : { tracks: [], courses: [] }))
+                    .catch(() => ({ tracks: [], courses: [] }));
+            }
+            return catalogPromise;
+        }
+
+        // ============================================
         
         // --- Certificate Database API Logic ---
         const VERIFICATION_API_URL = "https://script.google.com/macros/s/AKfycbwec1gW-RqOhBNwYme54-BpH611zyrIz7lsG5ZZzAgsSEBUYuYCx7-LbyW8buKzcQkwjg/exec";
@@ -2093,9 +2113,8 @@
             }, 100);
         }
 
-        // --- Function to build the careers grid (for easy editing) ---
-        function buildCareersGrid() {
-            const careers = [
+        // --- Hardcoded fallback training courses (used when /api/catalogs is offline) ---
+        const FALLBACK_CAREERS = [
                 // Data & AI
                 { title: 'Data Science', category: 'Data & AI Training', originalPrice: 'PKR 15,000', discountPrice: 'PKR 6,000', duration: '8 Weeks', description: 'Master data analysis, visualization, and predictive modeling using Python, Pandas, and Scikit-learn.' },
                 { title: 'Data Analytics', category: 'Data & AI Training', originalPrice: 'PKR 12,000', discountPrice: 'PKR 4,500', duration: '6 Weeks', description: 'Learn to extract actionable insights using Excel, SQL, Tableau, and PowerBI.' },
@@ -2127,15 +2146,40 @@
                 { title: 'Robotics', category: 'Emerging & Leadership Training', originalPrice: 'PKR 18,000', discountPrice: 'PKR 7,500', duration: '10 Weeks', description: 'Design and program autonomous robotic systems from the ground up.' }
             ];
 
+        // --- Function to build the careers grid ---
+        async function buildCareersGrid() {
+            if (careersGridBuilt) return;
+            careersGridBuilt = true;
+
+            const data = await getCatalog();
+            let careers = FALLBACK_CAREERS;
+            if (data.courses && data.courses.length) {
+                careers = data.courses
+                    .filter((c) => c.is_active !== false)
+                    .map((c) => ({
+                        title: c.title,
+                        category: c.category,
+                        originalPrice: c.original_price_pkr ? 'PKR ' + Number(c.original_price_pkr).toLocaleString('en-US') : '',
+                        discountPrice: c.price_pkr ? 'PKR ' + Number(c.price_pkr).toLocaleString('en-US') : '',
+                        duration: c.duration_weeks ? c.duration_weeks + ' Weeks' : '',
+                        description: c.description || '',
+                    }));
+            }
+
             const grid = document.getElementById('careers-grid');
             if (!grid) return;
 
-            const categoryOrder = ['Data & AI Training', 'Engineering & Cloud Training', 'Design & Product Training', 'Emerging & Leadership Training'];
             const groupedCareers = careers.reduce((acc, career) => {
                 if (!acc[career.category]) acc[career.category] = [];
                 acc[career.category].push(career);
                 return acc;
             }, {});
+
+            const knownCategoryOrder = ['Data & AI Training', 'Engineering & Cloud Training', 'Design & Product Training', 'Emerging & Leadership Training'];
+            const presentCategories = Object.keys(groupedCareers);
+            const categoryOrder = knownCategoryOrder
+                .filter((c) => presentCategories.indexOf(c) !== -1)
+                .concat(presentCategories.filter((c) => knownCategoryOrder.indexOf(c) === -1));
 
             grid.innerHTML = ''; 
 
@@ -2316,9 +2360,8 @@
             careersGridBuilt = true;
         }
 
-        // --- NEW: Function to build the internships grid ---
-        function buildInternshipsGrid() {
-            const internships = [
+        // --- Hardcoded fallback internship tracks (used when /api/catalogs is offline) ---
+        const FALLBACK_INTERNSHIPS = [
                 { title: 'Artificial Intelligence (AI)', division: 'Internship', category: 'AI & Data', imgText: 'AI', imgColor: '06b6d4', description: 'Build applied AI foundations with practical model workflows and evaluation methods.' },
                 { title: 'Python Programming', division: 'Internship', category: 'AI & Data', imgText: 'Python', imgColor: '06b6d4', description: 'Strengthen Python problem-solving, automation, and production-grade coding practices.' },
                 { title: 'Data Science', division: 'Internship', category: 'AI & Data', imgText: 'Data+Science', imgColor: '06b6d4', description: 'Apply data science workflows for modeling, validation, and business insight generation.' },
@@ -2344,15 +2387,39 @@
                 { title: 'Robotics and Automation', division: 'Internship', category: 'Emerging Tech', imgText: 'Robotics', imgColor: 'ffffff', description: 'Apply automation logic and robotics concepts to practical control and workflow scenarios.' }
             ];
 
+        // --- Function to build the internships grid ---
+        async function buildInternshipsGrid() {
+            if (internshipsGridBuilt) return;
+            internshipsGridBuilt = true;
+
+            const data = await getCatalog();
+            let internships = FALLBACK_INTERNSHIPS;
+            if (data.tracks && data.tracks.length) {
+                internships = data.tracks
+                    .filter((t) => t.is_active !== false)
+                    .map((t) => ({
+                        title: t.title,
+                        division: 'Internship',
+                        category: t.category || 'General',
+                        description: t.description || '',
+                        image: t.image || '',
+                    }));
+            }
+
             const grid = document.getElementById('internships-grid');
             if (!grid) return; // Exit if grid isn't on the page
 
-            const categoryOrder = ['AI & Data', 'Software & Cloud', 'Design & Business', 'Emerging Tech'];
             const groupedInternships = internships.reduce((acc, internship) => {
                 if (!acc[internship.category]) acc[internship.category] = [];
                 acc[internship.category].push(internship);
                 return acc;
             }, {});
+
+            const knownCategoryOrder = ['AI & Data', 'Software & Cloud', 'Design & Business', 'Emerging Tech'];
+            const presentCategories = Object.keys(groupedInternships);
+            const categoryOrder = knownCategoryOrder
+                .filter((c) => presentCategories.indexOf(c) !== -1)
+                .concat(presentCategories.filter((c) => knownCategoryOrder.indexOf(c) === -1));
 
             // Clear grid first
             grid.innerHTML = ''; 
@@ -2504,6 +2571,7 @@
             });
 
             setupInternshipInfoButtons();
+            filterInternshipCards(internshipsSearchTerm);
             internshipsGridBuilt = true;
         }
 
@@ -2808,6 +2876,9 @@
             safeRun(setupScrollToTop, 'setupScrollToTop');
             safeRun(setupQuoteRotation, 'setupQuoteRotation');
             safeRun(setupMobileHeroCarousel, 'setupMobileHeroCarousel');
+
+            // Warm the catalog cache early so grid pages render without delay.
+            safeRun(getCatalog, 'getCatalog');
 
             window.addEventListener('scroll', scheduleCurrentRouteScrollSave, { passive: true });
             window.addEventListener('beforeunload', saveCurrentRouteScrollPosition);

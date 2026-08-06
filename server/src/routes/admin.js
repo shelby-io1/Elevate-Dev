@@ -492,4 +492,158 @@ router.post('/interns/:id/invoice', async (req, res) => {
   }
 });
 
+// ============================================================
+// Catalog content management (internship tracks + courses)
+// Admin-only. Public site reads this via GET /api/catalogs.
+// ============================================================
+const contentOnly = Router();
+contentOnly.use(requireRole('admin'));
+
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'untitled';
+}
+
+function toInt(value) {
+  const n = parseInt(value, 10);
+  return Number.isNaN(n) ? null : n;
+}
+
+// --- Internship tracks ---
+contentOnly.get('/tracks', async (req, res) => {
+  try {
+    const r = await query('SELECT * FROM internship_tracks ORDER BY category, title');
+    res.json({ success: true, data: r.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.post('/tracks', async (req, res) => {
+  try {
+    const { title, slug, category, description, image, is_active } = req.body || {};
+    if (!title?.trim()) return res.status(400).json({ error: 'Title is required' });
+    const ins = await query(
+      `INSERT INTO internship_tracks (title, slug, category, description, image, is_active)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [title.trim(), slugify(slug || title), category?.trim() || 'General', description || '', image || '', is_active === false ? false : true]
+    );
+    res.json({ success: true, data: ins.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A track with this title/slug already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.put('/tracks/:id', async (req, res) => {
+  try {
+    const fields = ['title', 'slug', 'category', 'description', 'image', 'is_active'];
+    const sets = [];
+    const vals = [];
+    for (const f of fields) {
+      if (req.body && Object.prototype.hasOwnProperty.call(req.body, f)) {
+        if (f === 'title' && !String(req.body[f]).trim()) return res.status(400).json({ error: 'Title cannot be empty' });
+        vals.push(req.body[f]);
+        sets.push(`${f} = $${vals.length}`);
+      }
+    }
+    if (!sets.length) return res.status(400).json({ error: 'No valid fields' });
+    vals.push(req.params.id);
+    const r = await query(`UPDATE internship_tracks SET ${sets.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Track not found' });
+    res.json({ success: true, data: r.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A track with this title/slug already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.delete('/tracks/:id', async (req, res) => {
+  try {
+    const r = await query('DELETE FROM internship_tracks WHERE id = $1 RETURNING *', [req.params.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Track not found' });
+    res.json({ success: true, message: 'Track deleted' });
+  } catch (err) {
+    if (err.code === '23503') {
+      await query('UPDATE internship_tracks SET is_active = false WHERE id = $1', [req.params.id]);
+      return res.json({ success: true, message: 'Track is in use, hidden from the site instead' });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Training courses ---
+contentOnly.get('/courses', async (req, res) => {
+  try {
+    const r = await query('SELECT * FROM courses ORDER BY category, title');
+    res.json({ success: true, data: r.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.post('/courses', async (req, res) => {
+  try {
+    const { title, slug, category, description, image, duration_weeks, price_pkr, original_price_pkr, is_active } = req.body || {};
+    if (!title?.trim()) return res.status(400).json({ error: 'Title is required' });
+    const ins = await query(
+      `INSERT INTO courses (title, slug, category, description, image, duration_weeks, price_pkr, original_price_pkr, is_active)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [title.trim(), slugify(slug || title), category?.trim() || 'General', description || '', image || '',
+       toInt(duration_weeks), toInt(price_pkr), toInt(original_price_pkr), is_active === false ? false : true]
+    );
+    res.json({ success: true, data: ins.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A course with this title/slug already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.put('/courses/:id', async (req, res) => {
+  try {
+    const fields = ['title', 'slug', 'category', 'description', 'image', 'duration_weeks', 'price_pkr', 'original_price_pkr', 'is_active'];
+    const sets = [];
+    const vals = [];
+    for (const f of fields) {
+      if (req.body && Object.prototype.hasOwnProperty.call(req.body, f)) {
+        if (f === 'title' && !String(req.body[f]).trim()) return res.status(400).json({ error: 'Title cannot be empty' });
+        if (['duration_weeks', 'price_pkr', 'original_price_pkr'].includes(f)) {
+          vals.push(toInt(req.body[f]));
+        } else {
+          vals.push(req.body[f]);
+        }
+        sets.push(`${f} = $${vals.length}`);
+      }
+    }
+    if (!sets.length) return res.status(400).json({ error: 'No valid fields' });
+    vals.push(req.params.id);
+    const r = await query(`UPDATE courses SET ${sets.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Course not found' });
+    res.json({ success: true, data: r.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A course with this title/slug already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.delete('/courses/:id', async (req, res) => {
+  try {
+    const r = await query('DELETE FROM courses WHERE id = $1 RETURNING *', [req.params.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Course not found' });
+    res.json({ success: true, message: 'Course deleted' });
+  } catch (err) {
+    if (err.code === '23503') {
+      await query('UPDATE courses SET is_active = false WHERE id = $1', [req.params.id]);
+      return res.json({ success: true, message: 'Course is in use, hidden from the site instead' });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.use(contentOnly);
+
 export default router;

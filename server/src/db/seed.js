@@ -29,31 +29,31 @@ const internships = [
 
 const courses = [
   // Data & AI
-  ['Data Science', 'data-science-course', 'Data & AI', 'Master statistics, ML, and storytelling with data.', 'img-datascience.png', 8, 14999, 4999],
-  ['Data Analytics', 'data-analytics-course', 'Data & AI', 'Clean, analyze, and visualize data for business decisions.', 'img-dataanalytics.png', 6, 11999, 4499],
-  ['Generative AI', 'generative-ai-course', 'Data & AI', 'Build production-ready GenAI applications with LLMs.', 'img-generativeai.png', 8, 17999, 7499],
-  ['Machine Learning', 'machine-learning-course', 'Data & AI', 'Design and train self-learning models for real problems.', 'img-ml.png', 8, 14999, 5999],
-  ['Python', 'python-course', 'Data & AI', 'Go from basics to automation with Python.', 'img-python.png', 4, 8999, 2999],
-  ['Prompt Engineering', 'prompt-engineering-course', 'Data & AI', 'Master advanced prompting, agents, and AI workflows.', 'img-prompt.png', 4, 7499, 2399],
+  ['Data Science', 'data-science-course', 'Data & AI Training', 'Master statistics, ML, and storytelling with data.', 'img-datascience.png', 8, 14999, 4999],
+  ['Data Analytics', 'data-analytics-course', 'Data & AI Training', 'Clean, analyze, and visualize data for business decisions.', 'img-dataanalytics.png', 6, 11999, 4499],
+  ['Generative AI', 'generative-ai-course', 'Data & AI Training', 'Build production-ready GenAI applications with LLMs.', 'img-generativeai.png', 8, 17999, 7499],
+  ['Machine Learning', 'machine-learning-course', 'Data & AI Training', 'Design and train self-learning models for real problems.', 'img-ml.png', 8, 14999, 5999],
+  ['Python', 'python-course', 'Data & AI Training', 'Go from basics to automation with Python.', 'img-python.png', 4, 8999, 2999],
+  ['Prompt Engineering', 'prompt-engineering-course', 'Data & AI Training', 'Master advanced prompting, agents, and AI workflows.', 'img-prompt.png', 4, 7499, 2399],
   // Engineering & Cloud
-  ['Full Stack Web Dev', 'full-stack-course', 'Engineering & Cloud', 'Ship complete web apps: React, Node, and databases.', 'img-fullstack.png', 12, 17999, 7499],
-  ['Frontend', 'frontend-course', 'Engineering & Cloud', 'Build modern UIs with HTML, CSS, and React.', 'img-frontend.png', 6, 11999, 4499],
-  ['Backend', 'backend-course', 'Engineering & Cloud', 'APIs, databases, and server architecture.', 'img-backend.png', 8, 13499, 5099],
-  ['Java', 'java-course', 'Engineering & Cloud', 'Enterprise and mobile development with Java.', 'img-java.png', 6, 10499, 3899],
-  ['Cloud Computing', 'cloud-course', 'Engineering & Cloud', 'AWS/Azure fundamentals to deployment.', 'img-cloud.png', 8, 14999, 5999],
-  ['DevOps', 'devops-course', 'Engineering & Cloud', 'CI/CD, Docker, Kubernetes, and automation.', 'img-devops.png', 8, 16499, 6599],
+  ['Full Stack Web Dev', 'full-stack-course', 'Engineering & Cloud Training', 'Ship complete web apps: React, Node, and databases.', 'img-fullstack.png', 12, 17999, 7499],
+  ['Frontend', 'frontend-course', 'Engineering & Cloud Training', 'Build modern UIs with HTML, CSS, and React.', 'img-frontend.png', 6, 11999, 4499],
+  ['Backend', 'backend-course', 'Engineering & Cloud Training', 'APIs, databases, and server architecture.', 'img-backend.png', 8, 13499, 5099],
+  ['Java', 'java-course', 'Engineering & Cloud Training', 'Enterprise and mobile development with Java.', 'img-java.png', 6, 10499, 3899],
+  ['Cloud Computing', 'cloud-course', 'Engineering & Cloud Training', 'AWS/Azure fundamentals to deployment.', 'img-cloud.png', 8, 14999, 5999],
+  ['DevOps', 'devops-course', 'Engineering & Cloud Training', 'CI/CD, Docker, Kubernetes, and automation.', 'img-devops.png', 8, 16499, 6599],
   // Design & Product
-  ['UI/UX', 'uiux-course', 'Design & Product', 'Design systems, wireframes, and user research.', 'img-uiux.png', 6, 11999, 4499],
-  ['Digital Marketing', 'digital-marketing-course', 'Design & Product', 'SEO, social media, and paid campaigns.', 'img-digitalmarketing.png', 6, 10499, 3899],
-  ['Business Analytics', 'business-analytics-course', 'Design & Product', 'Turn metrics into strategic decisions.', 'img-dataanalytics.png', 8, 13499, 5099],
-  ['AutoCAD', 'autocad-course', 'Design & Product', 'Professional 2D/3D drafting with AutoCAD.', 'img-autocad.png', 4, 8999, 2999],
+  ['UI/UX', 'uiux-course', 'Design & Product Training', 'Design systems, wireframes, and user research.', 'img-uiux.png', 6, 11999, 4499],
+  ['Digital Marketing', 'digital-marketing-course', 'Design & Product Training', 'SEO, social media, and paid campaigns.', 'img-digitalmarketing.png', 6, 10499, 3899],
+  ['Business Analytics', 'business-analytics-course', 'Design & Product Training', 'Turn metrics into strategic decisions.', 'img-dataanalytics.png', 8, 13499, 5099],
+  ['AutoCAD', 'autocad-course', 'Design & Product Training', 'Professional 2D/3D drafting with AutoCAD.', 'img-autocad.png', 4, 8999, 2999],
   // Emerging & Leadership
-  ['Cyber Security', 'cyber-security-course', 'Emerging & Leadership', 'Offensive and defensive security fundamentals.', 'img-cybersecurity.png', 8, 16499, 6599],
-  ['IOT', 'iot-course', 'Emerging & Leadership', 'Embedded systems and smart device engineering.', 'img-iot.png', 8, 14999, 5999],
-  ['Game Development', 'game-development-course', 'Emerging & Leadership', 'Design and build games with modern engines.', 'img-gamedev.png', 10, 17999, 7499],
-  ['Blockchain', 'blockchain-course', 'Emerging & Leadership', 'Smart contracts, dApps, and Web3 infrastructure.', 'img-blockchain.png', 8, 19499, 8999],
-  ['Stock Market', 'stock-market-course', 'Emerging & Leadership', 'Technical analysis and trading systems.', 'img-stockmarket.png', 6, 11999, 4499],
-  ['Robotics', 'robotics-course', 'Emerging & Leadership', 'Robotics programming and automation systems.', 'img-robotics.png', 10, 17999, 7499],
+  ['Cyber Security', 'cyber-security-course', 'Emerging & Leadership Training', 'Offensive and defensive security fundamentals.', 'img-cybersecurity.png', 8, 16499, 6599],
+  ['IOT', 'iot-course', 'Emerging & Leadership Training', 'Embedded systems and smart device engineering.', 'img-iot.png', 8, 14999, 5999],
+  ['Game Development', 'game-development-course', 'Emerging & Leadership Training', 'Design and build games with modern engines.', 'img-gamedev.png', 10, 17999, 7499],
+  ['Blockchain', 'blockchain-course', 'Emerging & Leadership Training', 'Smart contracts, dApps, and Web3 infrastructure.', 'img-blockchain.png', 8, 19499, 8999],
+  ['Stock Market', 'stock-market-course', 'Emerging & Leadership Training', 'Technical analysis and trading systems.', 'img-stockmarket.png', 6, 11999, 4499],
+  ['Robotics', 'robotics-course', 'Emerging & Leadership Training', 'Robotics programming and automation systems.', 'img-robotics.png', 10, 17999, 7499],
 ];
 
 for (const [title, slug, category, description, image] of internships) {

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Portal | ElevateDev</title>
+    <meta name="description" content="ElevateDev admin portal - manage internship tracks and training courses.">
+    <link rel="icon" type="image/svg+xml" href="images/logo.svg">
+    <link rel="stylesheet" href="css/tailwind.css?v=1">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css?v=1">
+    <script src="js/security.js?v=1"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Poppins:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#020617] text-slate-200 font-inter min-h-screen relative overflow-x-hidden">
+
+    <div id="canvas-container">
+        <div class="edev-bg-aurora" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-a" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-b" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-c" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-d" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-e" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-a" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-b" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-c" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-d" aria-hidden="true"></div>
+        <div class="edev-bg-stars" aria-hidden="true"></div>
+        <div class="edev-bg-glyphs" aria-hidden="true">
+            <span style="--i:0">{ }</span>
+            <span style="--i:1">&lt;/&gt;</span>
+            <span style="--i:2">0 1</span>
+            <span style="--i:3">λ</span>
+            <span style="--i:4">[ ]</span>
+            <span style="--i:5">=›</span>
+            <span style="--i:6">#!&lt;code&gt;</span>
+            <span style="--i:7">&amp;&amp;</span>
+            <span style="--i:8">ƒ(x)</span>
+            <span style="--i:9">…</span>
+        </div>
+    </div>
+
+    <div class="relative z-10 flex flex-col min-h-screen">
+        <header id="main-header" class="sticky top-0 z-50 header-glass py-4 px-4 md:px-8 transition-all duration-300">
+            <nav class="container mx-auto flex justify-between items-center gap-4">
+                <a href="index.html" class="brand-lockup text-2xl font-bold text-white">
+                    <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
+                    <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev <span class="text-xs align-middle text-slate-400 font-medium">Admin</span></span>
+                </a>
+                <div id="admin-session-bar" class="flex items-center gap-3 text-sm hidden">
+                    <span id="admin-user-label" class="text-slate-300"></span>
+                    <button id="admin-signout-btn" type="button" class="admin-link-btn">Sign Out</button>
+                </div>
+            </nav>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8 md:py-12">
+            <!-- Login gate -->
+            <div id="admin-login-view" class="hidden">
+                <div class="max-w-md mx-auto bento-card p-8 md:p-10 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none"></div>
+                    <div class="text-center mb-8 relative z-10">
+                        <div class="w-16 h-16 bg-cyan-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-cyan-500/20 shadow-[0_0_30px_rgba(34,211,238,0.15)]">
+                            <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </div>
+                        <h1 class="text-2xl font-bold text-white mb-2 tracking-tight">Admin Portal</h1>
+                        <p class="text-slate-400 text-sm">Sign in with an admin account</p>
+                    </div>
+
+                    <form id="admin-login-form" class="space-y-4 relative z-10">
+                        <div>
+                            <label for="admin-email" class="block text-sm font-medium text-slate-300 mb-1.5">Email Address</label>
+                            <input type="email" id="admin-email" required class="admin-input" placeholder="you@elevatedev.pk" autocomplete="email">
+                        </div>
+                        <div>
+                            <label for="admin-password" class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
+                            <input type="password" id="admin-password" required class="admin-input" placeholder="Your password" autocomplete="current-password">
+                        </div>
+
+                        <div id="admin-form-error" class="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center hidden"></div>
+
+                        <button type="submit" id="admin-login-btn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-3.5 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5">
+                            Sign In
+                        </button>
+                    </form>
+
+                    <p class="text-center text-xs text-slate-500 mt-6 relative z-10">Back to <a href="index.html" class="text-slate-400 hover:text-cyan-400">main site</a></p>
+                </div>
+            </div>
+
+            <!-- Forbidden gate -->
+            <div id="admin-forbidden-view" class="hidden">
+                <div class="max-w-md mx-auto bento-card p-8 text-center">
+                    <div class="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-red-500/20">
+                        <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <h1 class="text-xl font-bold text-white mb-2">Access Restricted</h1>
+                    <p class="text-slate-400 text-sm mb-6">Your account does not have admin permissions. Please contact the site administrator.</p>
+                    <a href="index.html" class="inline-block bg-slate-200 text-slate-800 font-semibold px-6 py-3 rounded-lg hover:bg-slate-300 transition-all duration-300">Back to Home</a>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="admin-dashboard-view" class="hidden">
+                <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl md:text-3xl font-bold text-white">Admin Dashboard</h1>
+                        <p class="text-sm text-slate-400 mt-1">Manage internship tracks and training courses. Changes appear on the public site instantly.</p>
+                    </div>
+                    <div id="admin-refresh-btn" class="admin-link-btn cursor-pointer">Refresh Data</div>
+                </div>
+
+                <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+                    <button type="button" class="admin-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+                    <button type="button" class="admin-tab" data-tab="tracks" role="tab" aria-selected="false">Internship Tracks</button>
+                    <button type="button" class="admin-tab" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
+                </div>
+
+                <!-- Overview -->
+                <section id="tab-overview" class="admin-panel active">
+                    <div id="overview-stats" class="stat-grid">
+                        <div class="stat-card">
+                            <p class="stat-label">Active Internships</p>
+                            <p class="stat-value" id="stat-tracks">-</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Active Courses</p>
+                            <p class="stat-value" id="stat-courses">-</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Total Interns</p>
+                            <p class="stat-value" id="stat-interns">-</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="stat-label">Pending Applications</p>
+                            <p class="stat-value" id="stat-pending">-</p>
+                        </div>
+                    </div>
+                    <div class="admin-hint mt-6">
+                        <h3 class="text-white font-semibold mb-2">Quick tips</h3>
+                        <ul class="list-disc list-inside space-y-1 text-sm text-slate-400">
+                            <li>Use <strong>Internship Tracks</strong> to add, edit, hide or delete internship cards shown on the Internships page.</li>
+                            <li>Use <strong>Training Courses</strong> for the Training Programs page cards.</li>
+                            <li>Deleting a track/course that is already in use hides it from the site instead of removing records.</li>
+                            <li>The public site loads this data live through <code class="text-cyan-300">/api/catalogs</code>, so no rebuild is needed.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Tracks -->
+                <section id="tab-tracks" class="admin-panel">
+                    <div class="admin-panel-head">
+                        <h2 class="text-lg font-bold text-white">Internship Tracks</h2>
+                        <button type="button" id="tracks-add-btn" class="btn btn-primary">+ Add Track</button>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th class="admin-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tracks-tbody">
+                                <tr><td colspan="4" class="admin-empty">Loading tracks...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Courses -->
+                <section id="tab-courses" class="admin-panel">
+                    <div class="admin-panel-head">
+                        <h2 class="text-lg font-bold text-white">Training Courses</h2>
+                        <button type="button" id="courses-add-btn" class="btn btn-primary">+ Add Course</button>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Category</th>
+                                    <th>Duration</th>
+                                    <th>Fee (PKR)</th>
+                                    <th>Status</th>
+                                    <th class="admin-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="courses-tbody">
+                                <tr><td colspan="6" class="admin-empty">Loading courses...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="py-6 text-center text-xs text-slate-500">
+            &copy; 2026 ElevateDev. All rights reserved.
+        </footer>
+    </div>
+
+    <!-- Item edit modal -->
+    <div id="admin-modal-overlay" class="modal-overlay hidden">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+            <div class="flex items-center justify-between mb-5">
+                <h2 id="admin-modal-title" class="text-lg font-bold text-white">Edit Item</h2>
+                <button type="button" id="admin-modal-close" class="admin-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <form id="admin-item-form" class="space-y-4">
+                <div>
+                    <label for="item-title" class="admin-label">Title *</label>
+                    <input type="text" id="item-title" class="admin-input" required>
+                </div>
+                <div>
+                    <label for="item-category" class="admin-label">Category</label>
+                    <input type="text" id="item-category" class="admin-input" list="category-suggestions" placeholder="e.g. AI & Data">
+                    <datalist id="category-suggestions"></datalist>
+                </div>
+                <div id="item-course-fields">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="item-duration" class="admin-label">Duration (weeks)</label>
+                            <input type="number" id="item-duration" class="admin-input" min="1" max="52">
+                        </div>
+                        <div>
+                            <label for="item-price" class="admin-label">Discounted Fee (PKR)</label>
+                            <input type="number" id="item-price" class="admin-input" min="0" step="1">
+                        </div>
+                        <div>
+                            <label for="item-original-price" class="admin-label">Original Fee (PKR)</label>
+                            <input type="number" id="item-original-price" class="admin-input" min="0" step="1">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label for="item-image" class="admin-label">Image URL</label>
+                    <input type="text" id="item-image" class="admin-input" list="image-suggestions" placeholder="images/img-ai.webp">
+                    <datalist id="image-suggestions"></datalist>
+                    <p class="admin-field-hint">Optional. Pick from existing images or paste a URL. Leave empty to use the default badge.</p>
+                </div>
+                <div>
+                    <label for="item-description" class="admin-label">Description</label>
+                    <textarea id="item-description" class="admin-input" rows="3" placeholder="Short card description shown on the site."></textarea>
+                </div>
+                <label class="admin-check">
+                    <input type="checkbox" id="item-active" checked>
+                    <span>Active (visible on the public site)</span>
+                </label>
+                <div id="admin-item-error" class="admin-error hidden"></div>
+                <div class="flex gap-3 pt-1">
+                    <button type="submit" id="admin-item-save" class="btn btn-primary flex-1">Save</button>
+                    <button type="button" id="admin-item-cancel" class="btn btn-ghost">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="admin-toast" class="admin-toast hidden"></div>
+
+    <script src="js/admin.js?v=1"></script>
+</body>
+</html>
