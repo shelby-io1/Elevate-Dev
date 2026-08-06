@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Apply Now | ElevateDev</title>
+    <meta name="description" content="Apply for ElevateDev internships and training programs. Up leveling your tech career.">
+    <link rel="icon" type="image/svg+xml" href="images/logo.svg">
+        <link rel="stylesheet" href="css/tailwind.css?v=1">
+    <link rel="stylesheet" href="css/style.css">
+<script src="js/security.js?v=1"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Poppins:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#020617] text-slate-200 font-inter min-h-screen relative overflow-x-hidden">
+
+    <div id="canvas-container">
+        <div class="edev-bg-aurora" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-a" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-b" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-c" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-d" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-e" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-a" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-b" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-c" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-d" aria-hidden="true"></div>
+        <div class="edev-bg-stars" aria-hidden="true"></div>
+        <div class="edev-bg-glyphs" aria-hidden="true">
+            <span style="--i:0">{ }</span>
+            <span style="--i:1">&lt;/&gt;</span>
+            <span style="--i:2">0 1</span>
+            <span style="--i:3">λ</span>
+            <span style="--i:4">[ ]</span>
+            <span style="--i:5">=›</span>
+            <span style="--i:6">#!&lt;code&gt;</span>
+            <span style="--i:7">&amp;&amp;</span>
+            <span style="--i:8">ƒ(x)</span>
+            <span style="--i:9">…</span>
+        </div>
+    </div>
+
+    <div class="relative z-10 flex flex-col min-h-screen">
+        <header id="main-header" class="sticky top-0 z-50 header-glass py-6 px-4 md:px-8 transition-all duration-300">
+            <nav class="container mx-auto flex justify-between items-center gap-4 main-nav-shell">
+                <div class="brand-lockup text-2xl font-bold text-white">
+                    <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
+                    <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev</span>
+                </div>
+                <button id="mobile-menu-toggle" class="md:hidden mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+                    <span class="hamburger-lines" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+                <div class="hidden md:flex space-x-6 text-slate-100">
+                    <a href="index.html" id="nav-home" class="hover:text-cyan-400 transition-colors duration-300">Home</a>
+                    <a href="internships.html" id="nav-internships" class="hover:text-cyan-400 transition-colors duration-300">Internships</a>
+                    <a href="training.html" id="nav-careers" class="hover:text-cyan-400 transition-colors duration-300">Training Programs</a>
+                    <a href="verification.html" id="nav-verification" class="hover:text-cyan-400 transition-colors duration-300">Verification</a>
+                    <a href="intern-portal.html" id="nav-offer-letter" class="hover:text-cyan-400 transition-colors duration-300">Intern Portal</a>
+                    <a href="contact.html" id="nav-contact-us" class="hover:text-cyan-400 transition-colors duration-300">Contact Us</a>
+                </div>
+            </nav>
+
+            <div id="mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-2 text-slate-100 mobile-menu-panel">
+                <a href="index.html" id="nav-home-mobile" class="block py-2 hover:text-cyan-400">Home</a>
+                <a href="internships.html" id="nav-internships-mobile" class="block py-2 hover:text-cyan-400">Internships</a>
+                <a href="intern-portal.html" id="nav-offer-letter-mobile" class="block py-2 hover:text-cyan-400">Intern Portal</a>
+                <a href="training.html" id="nav-careers-mobile" class="block py-2 hover:text-cyan-400">Training Programs</a>
+                <a href="verification.html" id="nav-verification-mobile" class="block py-2 hover:text-cyan-400">Verification</a>
+                <a href="contact.html" id="nav-contact-us-mobile" class="block py-2 hover:text-cyan-400">Contact Us</a>
+            </div>
+        </header>
+
+        <script>
+            (function () {
+                var btn = document.getElementById('mobile-menu-toggle');
+                var menu = document.getElementById('mobile-menu');
+                if (!btn || !menu) return;
+                function closeMenu() {
+                    menu.classList.add('hidden');
+                    menu.classList.remove('is-open');
+                    btn.classList.remove('is-open');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+                btn.addEventListener('click', function () {
+                    var isOpen = menu.classList.contains('is-open') && !menu.classList.contains('hidden');
+                    if (isOpen) { closeMenu(); }
+                    else {
+                        menu.classList.remove('hidden');
+                        requestAnimationFrame(function () { menu.classList.add('is-open'); });
+                        btn.classList.add('is-open');
+                        btn.setAttribute('aria-expanded', 'true');
+                    }
+                });
+                document.addEventListener('click', function (event) {
+                    if (menu.classList.contains('hidden')) return;
+                    if (menu.contains(event.target) || btn.contains(event.target)) return;
+                    closeMenu();
+                });
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth > 768) closeMenu();
+                });
+            })();
+        </script>
+
+        <main class="flex-1 container mx-auto px-4 py-12 md:py-16 max-w-3xl">
+            <div id="apply-loading" class="text-center py-20">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-400 mx-auto mb-4"></div>
+                <p class="text-slate-400 text-sm">Loading programs...</p>
+            </div>
+
+            <!-- Program picker (no params / title not found) -->
+            <div id="program-picker" class="hidden">
+                <h1 class="text-3xl font-bold text-white mb-2">Apply Now</h1>
+                <p class="text-slate-400 mb-8">Choose the program you'd like to apply for.</p>
+                <div class="flex gap-2 mb-6">
+                    <button id="tab-internship" class="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-500 text-slate-950">Internships</button>
+                    <button id="tab-training" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 text-slate-300 border border-slate-700">Training Programs</button>
+                </div>
+                <div id="picker-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Single program apply -->
+            <div id="single-program" class="hidden">
+                <a href="internships.html" class="text-sm text-cyan-400 hover:text-cyan-300 mb-6 inline-block">← Back</a>
+                <div class="bento-card p-8 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-cyan-900/20 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10">
+                        <span id="sp-badge" class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold uppercase tracking-wider border border-cyan-500/20 mb-4">Internship</span>
+                        <h1 id="sp-title" class="text-3xl font-bold text-white mb-3">Program</h1>
+                        <p id="sp-desc" class="text-slate-400 mb-4">Description</p>
+                        <div id="sp-meta" class="flex flex-wrap gap-3 text-sm text-slate-300 mb-6"></div>
+                        <div id="sp-price" class="text-slate-400 text-sm mb-6 hidden"></div>
+
+                        <button id="sp-submit" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-4 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5">
+                            Apply for this Program
+                        </button>
+                        <div id="sp-message" class="mt-4 p-4 bg-slate-800/60 border border-slate-700 rounded-xl text-sm text-center hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="py-6 text-center text-xs text-slate-500">
+            &copy; 2026 ElevateDev. All rights reserved.
+        </footer>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        let type = params.get('type') === 'training' ? 'training' : 'internship';
+        const title = (params.get('title') || '').trim();
+
+        const $ = (id) => document.getElementById(id);
+
+        async function apiGet(path) {
+            const res = await fetch(path, { credentials: 'same-origin' });
+            return res.json().catch(() => null);
+        }
+        async function apiPost(path, payload) {
+            const res = await fetch(path, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload || {}),
+            });
+            let body;
+            try { body = await res.json(); } catch { body = null; }
+            return { status: res.status, body };
+        }
+
+        function showMessage(ok, text) {
+            const el = $('sp-message');
+            el.classList.remove('hidden');
+            el.className = 'mt-4 p-4 rounded-xl text-sm text-center ' + (ok ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300' : 'bg-red-500/10 border border-red-500/20 text-red-400');
+            el.textContent = text;
+        }
+
+        function findMatch(items, type) {
+            if (!title) return null;
+            const t = title.toLowerCase();
+            let exact = items.find((i) => i.title.toLowerCase() === t);
+            if (exact) return exact;
+            // match on first significant word
+            const firstWord = t.split(/\s+/)[0];
+            return items.find((i) => i.title.toLowerCase().split(/\s+/)[0] === firstWord) || null;
+        }
+
+        function renderPicker(items, listType) {
+            const list = $('picker-list');
+            list.innerHTML = '';
+            items.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.className = 'text-left p-4 rounded-xl bg-slate-900/50 border border-slate-800 hover:border-cyan-500/40 hover:bg-slate-800/50 transition-all';
+                btn.innerHTML = `<span class="block font-semibold text-white mb-1">${item.title}</span><span class="block text-xs text-slate-500">${item.category || ''}</span>`;
+                btn.onclick = () => {
+                    const qs = new URLSearchParams({ type: listType, title: item.title });
+                    window.location.href = 'apply.html?' + qs.toString();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        async function init() {
+            const catalog = await apiGet('/api/catalogs');
+            if (!catalog || !catalog.success) {
+                $('apply-loading').classList.add('hidden');
+                $('program-picker').classList.remove('hidden');
+                $('picker-list').innerHTML = '<p class="text-slate-400 text-sm">Catalog temporarily unavailable. Please try again later.</p>';
+                return;
+            }
+
+            const tracks = catalog.data.tracks || [];
+            const courses = catalog.data.courses || [];
+
+            const trackMatch = findMatch(tracks, 'internship');
+            const courseMatch = findMatch(courses, 'training');
+            const chosen = type === 'training' ? courseMatch || trackMatch : trackMatch || courseMatch;
+
+            if (chosen) {
+                const isCourse = courses.includes(chosen);
+                type = isCourse ? 'training' : 'internship';
+                $('apply-loading').classList.add('hidden');
+                $('single-program').classList.remove('hidden');
+
+                $('sp-badge').textContent = isCourse ? 'Training Program' : 'Internship';
+                $('sp-title').textContent = chosen.title;
+                $('sp-desc').textContent = chosen.description || '';
+                $('sp-meta').innerHTML = '';
+                if (chosen.duration_weeks) {
+                    $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.duration_weeks} weeks</span>`);
+                }
+                $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.category || ''}</span>`);
+
+                if (chosen.price_pkr) {
+                    $('sp-price').classList.remove('hidden');
+                    $('sp-price').innerHTML = isCourse
+                        ? `Course Fee: <strong class="text-white">PKR ${Number(chosen.price_pkr).toLocaleString()}</strong>${chosen.original_price_pkr ? ` <span class="line-through text-slate-600">PKR ${Number(chosen.original_price_pkr).toLocaleString()}</span>` : ''}`
+                        : `Program Fee: <strong class="text-white">PKR ${Number(chosen.price_pkr).toLocaleString()}</strong>`;
+                }
+
+                $('sp-submit').onclick = async () => {
+                    // Check auth first
+                    const me = await apiGet('/api/auth/me');
+                    if (!me || !me.user) {
+                        const qs = new URLSearchParams({ next: window.location.pathname + window.location.search });
+                        window.location.href = 'login.html?' + qs.toString();
+                        return;
+                    }
+                    const btn = $('sp-submit');
+                    btn.disabled = true;
+                    btn.textContent = 'Submitting...';
+                    const payload = isCourse
+                        ? { type: 'training', courseId: chosen.id }
+                        : { type: 'internship', trackId: chosen.id };
+                    const { status, body } = await apiPost('/api/applications', payload);
+                    if (status === 200 && body.success) {
+                        showMessage(true, 'Application submitted successfully! Our team will review it shortly.');
+                        btn.textContent = 'Submitted';
+                    } else if (status === 409) {
+                        showMessage(false, body.error || 'You have already applied for this program.');
+                        btn.textContent = 'Apply for this Program';
+                        btn.disabled = false;
+                    } else {
+                        showMessage(false, body?.error || 'Application failed. Please try again.');
+                        btn.textContent = 'Apply for this Program';
+                        btn.disabled = false;
+                    }
+                };
+            } else {
+                // Picker view
+                $('apply-loading').classList.add('hidden');
+                $('program-picker').classList.remove('hidden');
+                $('tab-internship').onclick = () => { type = 'internship'; renderPicker(tracks, 'internship'); setTab('internship'); };
+                $('tab-training').onclick = () => { type = 'training'; renderPicker(courses, 'training'); setTab('training'); };
+                renderPicker(type === 'training' ? courses : tracks, type);
+                setTab(type);
+            }
+        }
+
+        function setTab(active) {
+            $('tab-internship').className = 'px-4 py-2 rounded-xl text-sm ' + (active === 'internship' ? 'font-semibold bg-cyan-500 text-slate-950' : 'font-medium bg-slate-800 text-slate-300 border border-slate-700');
+            $('tab-training').className = 'px-4 py-2 rounded-xl text-sm ' + (active === 'training' ? 'font-semibold bg-cyan-500 text-slate-950' : 'font-medium bg-slate-800 text-slate-300 border border-slate-700');
+        }
+
+        init();
+    </script>
+    <script src="js/page-router.js"></script>
+    <script src="js/home.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Intern Portal | ElevateDev</title>
+    <link rel="icon" type="image/svg+xml" href="images/logo.svg">
+        <link rel="stylesheet" href="css/tailwind.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=20260613net22222">
+    <link rel="stylesheet" href="css/portal.css?v=20260613net22222">
+<script src="js/security.js?v=1"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Poppins:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#020617] text-slate-200 font-inter min-h-screen relative overflow-x-hidden selection:bg-cyan-500/30">
+
+    <div id="canvas-container">
+        <div class="edev-bg-aurora" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-a" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-b" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-c" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-d" aria-hidden="true"></div>
+        <div class="edev-bg-orb edev-bg-orb-e" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-a" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-b" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-c" aria-hidden="true"></div>
+        <div class="edev-bg-ring edev-bg-ring-d" aria-hidden="true"></div>
+        <div class="edev-bg-stars" aria-hidden="true"></div>
+        <div class="edev-bg-glyphs" aria-hidden="true">
+            <span style="--i:0">{ }</span>
+            <span style="--i:1">&lt;/&gt;</span>
+            <span style="--i:2">0 1</span>
+            <span style="--i:3">λ</span>
+            <span style="--i:4">[ ]</span>
+            <span style="--i:5">=›</span>
+            <span style="--i:6">#!&lt;code&gt;</span>
+            <span style="--i:7">&amp;&amp;</span>
+            <span style="--i:8">ƒ(x)</span>
+            <span style="--i:9">…</span>
+        </div>
+    </div>
+
+    <!-- Secure Loading Overlay -->
+    <div id="ol-loading-overlay" class="ol-overlay">
+        <div class="ol-loading-box">
+            <div class="scan-container"><div class="scan-line"></div></div>
+            <div id="ol-overlay-text" class="ol-overlay-text">Establishing connection...</div>
+            <div id="ol-overlay-percent" class="ol-overlay-percent">1%</div>
+            <div class="ol-overlay-subtext">Searching secure database</div>
+        </div>
+    </div>
+
+    <div id="content-wrapper" class="relative z-10 flex flex-col min-h-screen">
+        <header id="main-header" class="sticky top-0 z-50 header-glass py-6 px-4 md:px-8 transition-all duration-300">
+            <nav class="container mx-auto flex justify-between items-center gap-4 main-nav-shell">
+                <div class="brand-lockup text-2xl font-bold text-white">
+                    <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
+                    <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev</span>
+                </div>
+                <button id="mobile-menu-toggle" class="md:hidden mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+                    <span class="hamburger-lines" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+                <div class="hidden md:flex space-x-6 text-slate-100">
+                    <a href="index.html" id="nav-home" class="hover:text-cyan-400 transition-colors duration-300">Home</a>
+                    <a href="internships.html" id="nav-internships" class="hover:text-cyan-400 transition-colors duration-300">Internships</a>
+                    <a href="training.html" id="nav-careers" class="hover:text-cyan-400 transition-colors duration-300">Training Programs</a>
+                    <a href="verification.html" id="nav-verification" class="hover:text-cyan-400 transition-colors duration-300">Verification</a>
+                    <a href="intern-portal.html" id="nav-offer-letter" class="hover:text-cyan-400 transition-colors duration-300">Intern Portal</a>
+                    <a href="contact.html" id="nav-contact-us" class="hover:text-cyan-400 transition-colors duration-300">Contact Us</a>
+                </div>
+            </nav>
+
+            <div id="mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-2 text-slate-100 mobile-menu-panel">
+                <a href="index.html" id="nav-home-mobile" class="block py-2 hover:text-cyan-400">Home</a>
+                <a href="internships.html" id="nav-internships-mobile" class="block py-2 hover:text-cyan-400">Internships</a>
+                <a href="intern-portal.html" id="nav-offer-letter-mobile" class="block py-2 hover:text-cyan-400">Intern Portal</a>
+                <a href="training.html" id="nav-careers-mobile" class="block py-2 hover:text-cyan-400">Training Programs</a>
+                <a href="verification.html" id="nav-verification-mobile" class="block py-2 hover:text-cyan-400">Verification</a>
+                <a href="contact.html" id="nav-contact-us-mobile" class="block py-2 hover:text-cyan-400">Contact Us</a>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8 md:py-12 flex flex-col justify-center">
+            
+            <!-- Search Box -->
+            <div id="ol-search" class="w-full max-w-md mx-auto bento-card p-8 md:p-10 transform transition-all duration-500 relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none"></div>
+                <div class="text-center mb-8 relative z-10">
+                    <div class="w-16 h-16 bg-cyan-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-cyan-500/20 shadow-[0_0_30px_rgba(34,211,238,0.15)]">
+                        <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white mb-2 tracking-tight">Intern Portal Login</h1>
+                    <p class="text-slate-400 text-sm">Sign in with your ElevateDev account to continue</p>
+                </div>
+                
+                <div class="space-y-4 relative z-10">
+                    <div class="relative">
+                        <input type="email" id="ol-email-input" class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3.5 text-slate-200 text-sm placeholder-slate-500 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all duration-300 shadow-inner" placeholder="e.g., intern@elevatedev.pk" autocomplete="email">
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="ol-password-input" class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3.5 text-slate-200 text-sm placeholder-slate-500 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all duration-300 shadow-inner" placeholder="Password" autocomplete="current-password">
+                    </div>
+                    <button id="ol-submit" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-3.5 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5" onclick="portalLogin()">
+                        Sign In
+                    </button>
+                    <p class="text-center text-xs text-slate-500">New to ElevateDev? <a href="register.html" class="text-cyan-400 hover:text-cyan-300 font-medium">Create an account</a></p>
+                </div>
+                
+                <div id="ol-error" class="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center hidden"></div>
+                
+            </div>
+
+            <!-- Dashboard Result -->
+            <div id="ol-result" class="hidden w-full max-w-6xl mx-auto opacity-0 transition-opacity duration-700">
+                
+                <!-- Bento Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 auto-rows-min">
+                    
+                    <!-- Hero Card (Span full on mobile, 8 cols on desktop) -->
+                    <div class="bento-card col-span-1 md:col-span-8 p-6 md:p-8 flex flex-col justify-between relative overflow-hidden h-full">
+                        <div class="absolute inset-0 bg-gradient-to-br from-cyan-900/30 via-slate-900/5 to-transparent pointer-events-none"></div>
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/15 blur-[80px] rounded-full pointer-events-none"></div>
+                        
+                        <div class="mb-8 relative z-10">
+                            <!-- Top row: Active Intern Pill & Action Buttons -->
+                            <div class="flex justify-between items-center mb-5">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold uppercase tracking-wider border border-cyan-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> Active Intern
+                                </span>
+                                
+                                <div class="flex items-center gap-1">
+                                    <!-- Notification Bell -->
+                                    <button onclick="showNotifications()" class="text-slate-500 hover:text-cyan-400 transition-colors p-2 rounded-lg hover:bg-slate-800 relative group" title="Notifications">
+                                        <svg id="notif-bell-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                                        <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-slate-900 group-hover:border-slate-800 transition-colors hidden"></span>
+                                    </button>
+                                    <!-- Refresh Button -->
+                                    <button onclick="lookupOfferLetter(currentPortalEmail)" class="text-slate-500 hover:text-cyan-400 transition-colors p-2 rounded-lg hover:bg-slate-800" title="Refresh Dashboard">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    </button>
+                                    <!-- Switch Account -->
+                                    <button onclick="clearSavedPortal()" class="text-slate-500 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800" title="Switch Account">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Welcome and Domain -->
+                            <h2 id="portal-welcome" class="text-3xl md:text-4xl font-bold text-white tracking-tight mb-3 truncate">Welcome</h2>
+                            <div id="portal-track" class="inline-block bg-slate-800/60 border border-slate-700/80 rounded-full px-4 py-1.5 text-slate-300 text-sm font-medium truncate max-w-full">Loading track...</div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10 mt-auto">
+                            <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                                <span class="text-[10px] text-slate-500 uppercase tracking-wider mb-1 block">Email</span>
+                                <strong id="portal-email" class="block text-sm text-slate-200 truncate" title="email">--</strong>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                                <span class="text-[10px] text-slate-500 uppercase tracking-wider mb-1 block">Instructor</span>
+                                <strong id="portal-mentor" class="block text-sm text-slate-200 truncate">--</strong>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                                <span class="text-[10px] text-slate-500 uppercase tracking-wider mb-1 block">Start Date</span>
+                                <strong id="portal-start" class="block text-sm text-slate-200">--</strong>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                                <span class="text-[10px] text-slate-500 uppercase tracking-wider mb-1 block">End Date</span>
+                                <strong id="portal-end" class="block text-sm text-slate-200">--</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Certificate & Documents Card (4 cols) -->
+                    <div class="col-span-1 md:col-span-4 flex flex-col h-full">
+                        <!-- Huge Certificate CTA -->
+                        <div class="bento-card p-8 flex flex-col items-center justify-center text-center group relative overflow-hidden h-full min-h-[280px]">
+                            <div class="absolute inset-0 bg-gradient-to-br from-indigo-900/30 to-purple-900/10 pointer-events-none"></div>
+                            
+                            <!-- Glowing animated ring -->
+                            <div class="relative w-20 h-20 mb-5 flex items-center justify-center">
+                                <div class="absolute inset-0 border-2 border-cyan-500/20 rounded-full group-hover:border-cyan-400/50 transition-colors duration-500"></div>
+                                <div class="absolute inset-[-4px] border border-cyan-400/0 rounded-full group-hover:border-cyan-400/30 group-hover:animate-[spin_3s_linear_infinite] transition-all"></div>
+                                <div class="w-16 h-16 bg-slate-900 rounded-full flex items-center justify-center border border-slate-700 shadow-[0_0_20px_rgba(34,211,238,0.15)] group-hover:scale-110 transition-transform duration-500 z-10">
+                                    <span class="text-3xl">🎓</span>
+                                </div>
+                            </div>
+
+                            <h3 class="text-xl font-bold text-white mb-2">Your Certificate</h3>
+                            <p id="portal-certificate-status" class="text-sm text-slate-400 mb-6">Pending completion</p>
+                            <button id="portal-certificate-btn" onclick="downloadCertificate()" class="w-full py-3.5 bg-white hover:bg-slate-100 text-slate-900 font-semibold rounded-xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:-translate-y-0 disabled:cursor-not-allowed">
+                                View Certificate
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Card (Span 4 cols) -->
+                    <div class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-blue-900/20 to-transparent pointer-events-none"></div>
+                        <div class="relative z-10">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4 border border-blue-500/20">
+                                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Progress Tracker</h3>
+                            <p id="portal-progress-label" class="text-sm text-slate-400 mb-6">Tracking your milestones</p>
+                        </div>
+                        <div class="relative z-10">
+                            <div class="w-full h-2 bg-slate-900 border border-slate-800 rounded-full overflow-hidden mb-3">
+                                <div id="portal-progress-fill" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+                            </div>
+                            <p id="portal-next-milestone" class="text-xs text-slate-500 truncate bg-slate-900/50 py-1.5 px-3 rounded-md border border-slate-800/80 inline-block max-w-full">Next milestone: --</p>
+                        </div>
+                    </div>
+
+                    <!-- Documents/Offer Card (Span 4 cols) -->
+                    <div class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col justify-between group relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-emerald-900/20 to-transparent pointer-events-none"></div>
+                        <div class="relative z-10">
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center mb-4 border border-purple-500/20">
+                                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Offer Letter</h3>
+                            <p id="portal-offer-status" class="text-sm text-slate-400 mb-6">Document ready</p>
+                        </div>
+                        <button data-offer-download onclick="printOfferLetter()" class="relative z-10 w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 group-hover:border-slate-600 shadow-sm">
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Download PDF
+                        </button>
+                    </div>
+
+                    <!-- Quick Links Card (Span 4 cols) -->
+                    <div class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-amber-900/15 to-transparent pointer-events-none"></div>
+                        <div class="relative z-10 w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4 border border-amber-500/20">
+                            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        </div>
+                        <h3 class="relative z-10 text-lg font-bold text-white mb-4">Support & Comms</h3>
+                        <div class="relative z-10 flex flex-col gap-3 mt-auto">
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="mailto:hr@elevatedev.pk" class="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-slate-900/50 hover:bg-slate-800 border border-slate-800/80 hover:border-slate-600 transition-all text-[13px] text-slate-200 group">
+                                    <span class="text-base group-hover:scale-110 transition-transform">✉️</span> Email HR
+                                </a>
+                                <div class="relative group">
+                                    <button type="button" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-slate-900/50 hover:bg-slate-800 border border-slate-800/80 hover:border-slate-600 transition-all text-[13px] text-slate-200 cursor-pointer">
+                                        <span class="text-base group-hover:scale-110 transition-transform">💬</span> WhatsApp
+                                    </button>
+                                    <div class="absolute bottom-full left-0 w-full mb-2 bg-[#1e293b] border border-slate-700/80 rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all flex flex-col overflow-hidden z-50">
+                                        <a href="https://wa.me/919236011887" target="_blank" rel="noopener" class="px-4 py-2 text-[12px] text-slate-200 hover:bg-[#334155] hover:text-white transition-colors border-b border-slate-700/50 text-center">+91 9236011887</a>
+                                        <a href="https://wa.me/917905385801" target="_blank" rel="noopener" class="px-4 py-2 text-[12px] text-slate-200 hover:bg-[#334155] hover:text-white transition-colors text-center">+91 7905385801</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 mt-1">
+                                <a href="https://www.instagram.com/official_elevatedev?igsh=bTFsMzVsYjV5YXFy" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-gradient-to-r from-purple-600/20 to-pink-500/20 hover:from-purple-600/40 hover:to-pink-500/40 border border-pink-500/30 transition-all text-[13px] font-medium text-white group" title="Instagram">
+                                    <svg class="w-4 h-4 group-hover:scale-110 transition-transform text-pink-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0z"/><path d="M12 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zm0 10.162a3.999 3.999 0 1 1 0-7.998 3.999 3.999 0 0 1 0 7.998z"/><circle cx="18.406" cy="5.594" r="1.44"/></svg>
+                                    IG
+                                </a>
+                                <a href="https://t.me/elevatedev_tech" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 transition-all text-[13px] font-medium text-white group" title="Telegram">
+                                    <svg class="w-4 h-4 group-hover:scale-110 transition-transform text-blue-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.223-.548.223l.188-2.85 5.18-4.686c.223-.195-.054-.282-.346-.086l-6.4 4.02-2.76-.86c-.6-.188-.612-.6.126-.89l10.814-4.17c.5-.184.95.115.846.903z"/></svg>
+                                    TG
+                                </a>
+                                <a href="https://youtube.com/@elevatedevtech" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition-all text-[13px] font-medium text-white group" title="YouTube">
+                                    <svg class="w-4 h-4 group-hover:scale-110 transition-transform text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                                    YT
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LOR Card (Span 4 cols) -->
+                    <div class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col justify-between group relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-blue-900/20 to-transparent pointer-events-none"></div>
+                        <div class="relative z-10">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4 border border-blue-500/20">
+                                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">Recommendation Letter</h3>
+                            <p id="portal-lor-status" class="text-sm text-slate-400 mb-2">Pending completion</p>
+                            
+                            <!-- Premium Feature Badges to fill space -->
+                            <div class="mt-2 mb-6 flex flex-col gap-2.5">
+                                <div class="flex items-center gap-3 bg-slate-900/40 p-2.5 rounded-lg border border-slate-800/50 group-hover:bg-slate-800/40 transition-colors">
+                                    <div class="w-6 h-6 rounded bg-emerald-500/10 flex items-center justify-center flex-shrink-0 border border-emerald-500/20 group-hover:border-emerald-500/40 transition-colors">
+                                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                    </div>
+                                    <span class="text-xs text-slate-300 font-medium tracking-wide">Performance Verified</span>
+                                </div>
+                                <div class="flex items-center gap-3 bg-slate-900/40 p-2.5 rounded-lg border border-slate-800/50 group-hover:bg-slate-800/40 transition-colors">
+                                    <div class="w-6 h-6 rounded bg-blue-500/10 flex items-center justify-center flex-shrink-0 border border-blue-500/20 group-hover:border-blue-500/40 transition-colors">
+                                        <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                    </div>
+                                    <span class="text-xs text-slate-300 font-medium tracking-wide">Digitally Signed</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="portal-lor-btn" onclick="downloadLOR()" class="relative z-10 w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 group-hover:border-slate-600 shadow-sm disabled:cursor-not-allowed">
+                            <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            View LOR
+                        </button>
+                    </div>
+
+                    <!-- Project Tracker (Span 8 cols) -->
+                    <div class="bento-card col-span-1 md:col-span-8 p-6 md:p-8 flex flex-col h-full min-h-[300px] relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-b from-cyan-900/10 to-transparent pointer-events-none"></div>
+                        <div class="relative z-10 flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                                Project Tracker
+                            </h3>
+                            <span class="text-[10px] text-cyan-400 bg-cyan-400/10 border border-cyan-400/20 px-2.5 py-1 rounded-full uppercase tracking-wider font-semibold">Live Updates</span>
+                        </div>
+                        
+                        <div id="portal-projects-empty" class="relative z-10 text-slate-500 text-sm italic py-8 text-center border border-dashed border-slate-700/50 rounded-xl bg-slate-900/30 m-auto w-full">No projects assigned yet.</div>
+                        
+                        <div id="portal-projects-table-wrap" class="hidden relative z-10 overflow-x-auto w-full">
+                            <table class="w-full text-left text-sm whitespace-nowrap portal-table">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-800">
+                                        <th class="pb-3 font-medium uppercase tracking-wider text-[11px]">Project Name</th>
+                                        <th class="pb-3 font-medium uppercase tracking-wider text-[11px]">Due Date</th>
+                                        <th class="pb-3 font-medium uppercase tracking-wider text-[11px] text-right">Link</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="portal-projects" class="divide-y divide-slate-800/80">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Mentor Notes & Checkpoints (Span 4 cols) -->
+                    <div id="portal-checkpoints-card" class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col h-full min-h-[300px] max-h-[400px] transition-all duration-300">
+                        <h3 class="text-xl font-bold text-white mb-4 sticky top-0 bg-[#0f172aa0] backdrop-blur-md pb-2 -mx-2 px-2 z-10 border-b border-slate-800 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span>Checkpoints</span>
+                            <button id="toggle-checkpoints-btn" onclick="toggleCheckpointsExpand()" class="ml-auto text-[11px] text-slate-400 hover:text-white px-2.5 py-1 bg-slate-900/60 hover:bg-slate-800 border border-slate-700/50 rounded-lg transition-all flex items-center gap-1 font-medium select-none cursor-pointer">
+                                <span>Expand</span>
+                                <svg class="w-3 h-3 transition-transform duration-300" id="toggle-checkpoints-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </h3>
+                        <div class="overflow-y-auto custom-scrollbar pr-2 flex-1 relative">
+                            <div id="portal-checkpoints" class="space-y-4">
+                                <div class="text-slate-500 text-sm italic pt-4 text-center">No checkpoints yet.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Card (Span 4 cols) -->
+                    <div id="portal-invoice-card" class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col h-full min-h-[300px] max-h-[400px] transition-all duration-300">
+                        <h3 class="text-xl font-bold text-white mb-4 sticky top-0 bg-[#0f172aa0] backdrop-blur-md pb-2 -mx-2 px-2 z-10 border-b border-slate-800 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <span>Invoice</span>
+                        </h3>
+                        <div class="flex-1 flex flex-col items-center justify-center text-center">
+                            <div id="invoice-status-icon" class="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center mb-4 border border-slate-700">
+                                <svg class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                            <h4 id="invoice-status-title" class="text-lg font-medium text-slate-300 mb-2">No Invoice Data</h4>
+                            <p id="invoice-status-desc" class="text-sm text-slate-500 mb-6">Your invoice status will appear here.</p>
+                            <a id="invoice-download-btn" href="#" target="_blank" class="hidden px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition-colors shadow-lg shadow-indigo-500/20 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Download Invoice
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Chat & Query Card (Span 4 cols) -->
+                    <div id="portal-chat-card" class="bento-card col-span-1 md:col-span-4 p-6 flex flex-col h-full min-h-[300px] max-h-[400px] transition-all duration-300 relative">
+                        <h3 class="text-xl font-bold text-white mb-2 sticky top-0 bg-[#0f172aa0] backdrop-blur-md pb-2 -mx-2 px-2 z-10 border-b border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                                <span>Chat & Query</span>
+                            </div>
+                            <button onclick="toggleChatMaximize()" id="chat-maximize-btn" class="text-slate-400 hover:text-white transition" title="Maximize">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                                </svg>
+                            </button>
+                        </h3>
+                        
+                        <!-- Chat Messages Area -->
+                        <div id="chat-messages" class="flex-1 overflow-y-auto custom-scrollbar pr-2 mb-3 space-y-3 flex flex-col pt-2">
+                            <div class="text-slate-500 text-xs italic text-center py-4 mt-auto">Start a conversation with HR or your Mentor.</div>
+                        </div>
+
+                        <!-- Image Preview Box -->
+                        <div id="portal-image-preview-container" class="hidden absolute bottom-[70px] left-4 right-4 bg-slate-800 border border-slate-700 rounded-lg p-2 z-50 shadow-xl flex items-center justify-between">
+                            <div class="flex items-center gap-3 overflow-hidden">
+                                <img id="portal-image-preview-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="h-10 w-10 object-cover rounded border border-slate-600">
+                                <span id="portal-image-preview-name" class="text-xs text-slate-300 truncate w-32"></span>
+                            </div>
+                            <button type="button" id="portal-remove-image-btn" class="text-slate-400 hover:text-red-400 p-1">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Chat Input Area -->
+                        <div class="mt-auto relative z-10 border-t border-slate-800 pt-3">
+
+                            <form id="chat-form" class="flex gap-2" onsubmit="window.handleChatSubmit(event)">
+                                <label for="portal-image-upload" class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-400 p-2.5 rounded-xl transition border border-slate-700 flex items-center justify-center" title="Attach Image (Max 5MB)">
+                                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                </label>
+                                <input type="file" id="portal-image-upload" accept="image/*" class="hidden">
+                                <input type="text" id="chat-input" placeholder="Type a message..." class="flex-1 bg-slate-900/80 border border-slate-700/80 text-sm text-white rounded-xl px-4 py-2.5 focus:outline-none focus:border-teal-500/50 transition-colors placeholder:text-slate-500">
+                                <button type="submit" id="chat-send-btn" class="bg-teal-600 hover:bg-teal-500 text-white p-2.5 rounded-xl transition-colors flex items-center justify-center disabled:opacity-50 min-w-[40px]">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- End Bento Grid -->
+            </div>
+        </main>
+        
+        <!-- Hide the rest of UI logic in portal.js but add empty divs for unneeded sections to avoid JS errors -->
+        <div hidden>
+            <div id="portal-name"></div><div id="portal-status"></div><div id="portal-cohort"></div>
+            <div id="portal-announcements"></div><div id="portal-resources"></div><div id="portal-mentor-notes"></div>
+            <div id="portal-certificate-btn-card"></div>
+        </div>
+
+        <!-- Floating Chat Bubble for Intern Portal -->
+        <button onclick="window.scrollTo(0,0); toggleChatMaximize();" id="portal-floating-chat-btn" class="fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-teal-600 to-cyan-500 hover:from-teal-500 hover:to-cyan-400 rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 z-50 group">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white group-hover:rotate-12 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+        </button>
+
+    </div>
+
+    <script src="js/page-router.js?v=20260613net22222"></script>
+    <script src="js/home.js?v=1"></script>
+    <script src="js/portal.js?v=20260613net22222_fast" defer></script>
+    <script type="module" src="js/app.js?v=20260613net22222"></script>
+</body>
+</html>

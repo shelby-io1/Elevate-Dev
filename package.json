@@ -1,0 +1,14 @@
+{
+  "name": "elevatedev-static",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i tailwind.src.css -o public/css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  },
+  "dependencies": {
+    "sharp": "^0.35.3"
+  }
+}

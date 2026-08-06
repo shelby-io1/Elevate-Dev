@@ -1,0 +1,82 @@
+import 'dotenv/config';
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import helmet from 'helmet';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+import authRoutes from './routes/auth.js';
+import verificationRoutes from './routes/verification.js';
+import portalRoutes from './routes/portal.js';
+import applicationRoutes from './routes/applications.js';
+import contactRoutes from './routes/contact.js';
+import chatRoutes from './routes/chat.js';
+import adminRoutes from './routes/admin.js';
+import { query } from './config/db.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = join(__dirname, '..', '..', 'public');
+const DATA_DIR = join(__dirname, '..', 'data');
+
+const app = express();
+app.set('trust proxy', 1);
+
+app.use(helmet({
+  contentSecurityPolicy: false,
+}));
+app.use(cors({ origin: process.env.APP_ORIGIN || 'http://localhost:3000', credentials: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cookieParser());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/verify', verificationRoutes);
+app.use('/api/portal', portalRoutes);
+app.use('/api/applications', applicationRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/admin', adminRoutes);
+
+app.use('/api/files', express.static(DATA_DIR, {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.pdf')) res.setHeader('Content-Type', 'application/pdf');
+  },
+}));
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, app: 'ElevateDev', time: new Date().toISOString() });
+});
+
+app.get('/api/catalogs', async (req, res) => {
+  try {
+    const [tracks, courses] = await Promise.all([
+      query('SELECT * FROM internship_tracks WHERE is_active = true ORDER BY category, title'),
+      query('SELECT * FROM courses WHERE is_active = true ORDER BY category, title'),
+    ]);
+    res.json({ success: true, data: { tracks: tracks.rows, courses: courses.rows } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+
+// SPA-ish fallback for known clean URLs
+app.get(/^\/(intern-portal|admin|verify|certificate|offer-letter|lor|login|signup)(\/.*)?$/, (req, res) => {
+  const page = req.path.split('/')[1];
+  res.sendFile(join(PUBLIC_DIR, `${page}.html`));
+});
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('[server]', err);
+  res.status(500).json({ error: 'Server error' });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`ElevateDev server running at http://localhost:${PORT}`);
+});
