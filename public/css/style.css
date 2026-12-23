@@ -111,7 +111,7 @@
 
         /* This wrapper holds the scrollable HTML content on top */
         /* All content "pages" will share this relative z-index */
-        #content-wrapper, #internships-page, #internship-detail-page, #careers-page, #career-detail-page, #contact-us-page, #privacy-policy-page {
+        #content-wrapper, #internships-page, #internship-detail-page, #careers-page, #career-detail-page, #contact-us-page, #about-us-page, #team-page, #privacy-policy-page {
             position: relative;
             z-index: 1; /* In front of the canvas */
             width: 100%;
