@@ -354,3 +354,83 @@
 }
 .admin-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .admin-toast.error { border-color: rgba(248, 113, 113, 0.5); }
+
+/* --- Top-right Profile Icon & Dropdown --- */
+.admin-profile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    background: rgba(15, 23, 42, 0.7);
+    cursor: pointer;
+    transition: border-color 0.25s, background 0.25s;
+}
+.admin-profile-btn:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: rgba(15, 23, 42, 0.95);
+}
+.admin-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    color: #020617;
+    font-weight: 800;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+}
+.admin-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    width: 14rem;
+    border-radius: 0.875rem;
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+    padding: 0.375rem;
+    z-index: 150;
+}
+.admin-profile-header {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    margin-bottom: 0.25rem;
+}
+.admin-dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.55rem 0.75rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+.admin-dropdown-item:hover {
+    background: rgba(6, 182, 212, 0.12);
+    color: #22d3ee;
+}
+.admin-dropdown-item.danger {
+    color: #fca5a5;
+}
+.admin-dropdown-item.danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+}
+.admin-dropdown-divider {
+    height: 1px;
+    background: rgba(51, 65, 85, 0.5);
+    margin: 0.25rem 0;
+}

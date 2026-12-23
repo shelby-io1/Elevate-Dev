@@ -8,6 +8,7 @@
 
     const state = {
         user: null,
+        profile: null,
         tracks: [],
         courses: [],
         pages: {},
@@ -67,6 +68,21 @@
         });
     }
 
+    function updateProfileHeader(user) {
+        if (!user) return;
+        const name = (user.full_name || user.name || 'Admin').trim();
+        const email = user.email || '';
+        const initials = name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0].toUpperCase())
+            .join('') || 'A';
+        if ($('admin-avatar-initials')) $('admin-avatar-initials').textContent = initials;
+        if ($('admin-user-name')) $('admin-user-name').textContent = name;
+        if ($('admin-user-label')) $('admin-user-label').textContent = email;
+    }
+
     /* ---------- auth ---------- */
     async function checkAuth() {
         const bar = $('admin-session-bar');
@@ -76,7 +92,7 @@
                 state.user = body.user;
                 showView('admin-dashboard-view');
                 bar.classList.remove('hidden');
-                $('admin-user-label').textContent = body.user.email;
+                updateProfileHeader(body.user);
                 loadDashboard();
                 return;
             }
@@ -403,16 +419,116 @@
         $('admin-signout-btn').addEventListener('click', handleSignout);
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !$('admin-modal-overlay').classList.contains('hidden')) closeModal();
+            if (e.key === 'Escape') {
+                if (!$('admin-modal-overlay').classList.contains('hidden')) closeModal();
+                if ($('admin-profile-overlay') && !$('admin-profile-overlay').classList.contains('hidden')) closeProfileModal();
+                closeProfileMenu();
+            }
         });
     }
 
     /* ---------- boot ---------- */
+    /* ---------- profile dropdown & modal ---------- */
+    function closeProfileMenu() {
+        const menu = $('admin-profile-menu');
+        const trigger = $('admin-profile-trigger');
+        if (menu) menu.classList.add('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    async function openProfileModal() {
+        closeProfileMenu();
+        try {
+            const res = await api('/api/admin/profile');
+            if (res.data) state.profile = res.data;
+        } catch (err) {
+            toast('Could not load profile: ' + err.message, true);
+            return;
+        }
+        const p = state.profile || {};
+        $('profile-email').value = p.email || state.user?.email || '';
+        $('profile-role').value = p.role || state.user?.role || 'admin';
+        $('profile-name').value = p.full_name || '';
+        $('profile-phone').value = p.phone || '';
+        $('profile-country').value = p.country || '';
+        $('profile-city').value = p.city || '';
+        $('admin-profile-overlay').classList.remove('hidden');
+        setTimeout(() => $('profile-name').focus(), 50);
+    }
+
+    function closeProfileModal() {
+        $('admin-profile-overlay').classList.add('hidden');
+    }
+
+    function bindProfileUi() {
+        const trigger = $('admin-profile-trigger');
+        const menu = $('admin-profile-menu');
+        if (trigger && menu) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = menu.classList.contains('hidden');
+                menu.classList.toggle('hidden', !isHidden);
+                trigger.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+            });
+            document.addEventListener('click', (e) => {
+                if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !trigger.contains(e.target)) {
+                    closeProfileMenu();
+                }
+            });
+        }
+
+        if ($('admin-open-profile-btn')) {
+            $('admin-open-profile-btn').addEventListener('click', openProfileModal);
+        }
+        if ($('admin-profile-close')) {
+            $('admin-profile-close').addEventListener('click', closeProfileModal);
+        }
+        if ($('admin-profile-cancel')) {
+            $('admin-profile-cancel').addEventListener('click', closeProfileModal);
+        }
+        if ($('admin-profile-overlay')) {
+            $('admin-profile-overlay').addEventListener('click', (e) => {
+                if (e.target === $('admin-profile-overlay')) closeProfileModal();
+            });
+        }
+
+        if ($('admin-profile-form')) {
+            $('admin-profile-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = $('admin-profile-save');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    const res = await api('/api/admin/profile', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            full_name: $('profile-name').value.trim(),
+                            phone: $('profile-phone').value.trim(),
+                            country: $('profile-country').value.trim(),
+                            city: $('profile-city').value.trim(),
+                        }),
+                    });
+                    state.profile = res.data;
+                    updateProfileHeader(res.data);
+                    closeProfileModal();
+                    toast(res.message || 'Profile saved');
+                } catch (err) {
+                    toast(err.message || 'Failed to save profile', true);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Profile';
+                }
+            });
+        }
+    }
+
     function boot() {
         bindTabs();
         bindLoginForm();
         bindActions();
         bindPageForms();
+        bindProfileUi();
         checkAuth();
     }
 

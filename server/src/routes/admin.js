@@ -71,6 +71,50 @@ async function issueOfferLetterPdf(intern) {
   return `/api/files/offer-${intern.id}.pdf`;
 }
 
+// --- Admin Profile ---
+router.get('/profile', async (req, res) => {
+  try {
+    const r = await query(
+      `SELECT u.id, u.auth_id, u.full_name, u.phone, u.country, u.city, u.role, au.email
+       FROM users u
+       JOIN neon_auth.user au ON au.id = u.auth_id
+       WHERE u.id = $1`,
+      [req.user.id]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Profile not found' });
+    res.json({ success: true, data: r.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/profile', async (req, res) => {
+  try {
+    const { full_name, phone, country, city } = req.body || {};
+    const name = typeof full_name === 'string' ? full_name.trim() : '';
+    const r = await query(
+      `UPDATE users
+       SET full_name = $1, phone = $2, country = $3, city = $4, updated_at = now()
+       WHERE id = $5
+       RETURNING id, auth_id, full_name, phone, country, city, role`,
+      [
+        name,
+        typeof phone === 'string' ? phone.trim() : null,
+        typeof country === 'string' ? country.trim() : null,
+        typeof city === 'string' ? city.trim() : null,
+        req.user.id,
+      ]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Profile not found' });
+    if (name && r.rows[0].auth_id) {
+      await query('UPDATE neon_auth.user SET name = $1 WHERE id = $2', [name, r.rows[0].auth_id]).catch(() => {});
+    }
+    res.json({ success: true, data: { ...r.rows[0], email: req.user.email }, message: 'Profile saved successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- Stats ---
 router.get('/stats', async (req, res) => {
   try {

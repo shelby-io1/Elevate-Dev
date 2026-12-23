@@ -45,8 +45,7 @@ export const PAGE_DEFAULTS = {
     telegram_url: 'https://t.me/elevatedev_tech',
     youtube_url: 'https://youtube.com/@elevatedevtech',
     linkedin_url: 'https://www.linkedin.com/company/elevatedev_official/',
-    whatsapp_1: '+91 9236011887',
-    whatsapp_2: '+91 7905385801',
+    whatsapp: '+91 9236011887',
   },
   privacy: {
     title: 'Privacy Policy',

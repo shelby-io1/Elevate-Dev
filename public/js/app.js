@@ -2632,15 +2632,14 @@
                 if (c.email) {
                     contactRoot.querySelectorAll('.social-icon.email').forEach((el) => el.setAttribute('href', 'mailto:' + c.email));
                 }
-                const waLinks = contactRoot.querySelectorAll('.contact-social-card a[href*="wa.me"]');
-                const waNums = [c.whatsapp_1, c.whatsapp_2];
-                waLinks.forEach((a, idx) => {
-                    const num = (waNums[idx] || '').trim();
-                    if (!num) return;
-                    const digits = num.replace(/[^\d]/g, '');
-                    if (digits) a.setAttribute('href', 'https://wa.me/' + digits);
-                    a.textContent = num;
-                });
+                const waNum = (c.whatsapp || c.whatsapp_1 || '').trim();
+                if (waNum) {
+                    const digits = waNum.replace(/[^\d]/g, '');
+                    document.querySelectorAll('a[href*="wa.me"]').forEach((a) => {
+                        if (digits) a.setAttribute('href', 'https://wa.me/' + digits);
+                        a.textContent = waNum;
+                    });
+                }
             }
 
             // 4. Privacy Policy

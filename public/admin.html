@@ -52,9 +52,26 @@
                     <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
                     <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev <span class="text-xs align-middle text-slate-400 font-medium">Admin</span></span>
                 </a>
-                <div id="admin-session-bar" class="flex items-center gap-3 text-sm hidden">
-                    <span id="admin-user-label" class="text-slate-300"></span>
-                    <button id="admin-signout-btn" type="button" class="admin-link-btn">Sign Out</button>
+                <div id="admin-session-bar" class="relative hidden">
+                    <button id="admin-profile-trigger" type="button" class="admin-profile-btn" aria-haspopup="true" aria-expanded="false" aria-label="Admin profile menu">
+                        <span id="admin-avatar-initials" class="admin-avatar">A</span>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="admin-profile-menu" class="admin-profile-dropdown hidden" role="menu">
+                        <div class="admin-profile-header">
+                            <p id="admin-user-name" class="text-sm font-semibold text-white truncate">Admin</p>
+                            <p id="admin-user-label" class="text-xs text-slate-400 truncate"></p>
+                        </div>
+                        <button id="admin-open-profile-btn" type="button" class="admin-dropdown-item" role="menuitem">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            <span>Profile</span>
+                        </button>
+                        <div class="admin-dropdown-divider"></div>
+                        <button id="admin-signout-btn" type="button" class="admin-dropdown-item danger" role="menuitem">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                            <span>Logout</span>
+                        </button>
+                    </div>
                 </div>
             </nav>
         </header>
@@ -117,9 +134,9 @@
 
                 <div class="admin-tabs" role="tablist" aria-label="Admin sections">
                     <button type="button" class="admin-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
-                    <button type="button" class="admin-tab" data-tab="tracks" role="tab" aria-selected="false">Internship Tracks</button>
+                    <button type="button" class="admin-tab" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
                     <button type="button" class="admin-tab" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
-                    <button type="button" class="admin-tab" data-tab="pages" role="tab" aria-selected="false">Site Pages</button>
+                    <button type="button" class="admin-tab" data-tab="pages" role="tab" aria-selected="false">Site Settings</button>
                 </div>
 
                 <!-- Overview -->
@@ -156,8 +173,8 @@
                 <!-- Tracks -->
                 <section id="tab-tracks" class="admin-panel">
                     <div class="admin-panel-head">
-                        <h2 class="text-lg font-bold text-white">Internship Tracks</h2>
-                        <button type="button" id="tracks-add-btn" class="btn btn-primary">+ Add Track</button>
+                        <h2 class="text-lg font-bold text-white">Internship Courses</h2>
+                        <button type="button" id="tracks-add-btn" class="btn btn-primary">+ Add Internship</button>
                     </div>
                     <div class="admin-table-wrap">
                         <table class="admin-table">
@@ -201,11 +218,11 @@
                     </div>
                 </section>
 
-                <!-- Site Pages (with sub-navbar) -->
+                <!-- Site Settings (with sub-navbar) -->
                 <section id="tab-pages" class="admin-panel">
                     <div class="admin-panel-head">
                         <div>
-                            <h2 class="text-lg font-bold text-white">Site Pages</h2>
+                            <h2 class="text-lg font-bold text-white">Site Settings</h2>
                             <p class="text-xs text-slate-400 mt-0.5">Edit content for About Us, Our Team, Contact Us, and Privacy Policy. Updates reflect live on the site.</p>
                         </div>
                     </div>
@@ -363,15 +380,9 @@
                                     <label for="contact-linkedin" class="admin-label">LinkedIn URL</label>
                                     <input type="text" id="contact-linkedin" name="linkedin_url" class="admin-input">
                                 </div>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label for="contact-wa1" class="admin-label">WhatsApp Number 1</label>
-                                    <input type="text" id="contact-wa1" name="whatsapp_1" class="admin-input" placeholder="+91 ...">
-                                </div>
-                                <div>
-                                    <label for="contact-wa2" class="admin-label">WhatsApp Number 2</label>
-                                    <input type="text" id="contact-wa2" name="whatsapp_2" class="admin-input" placeholder="+91 ...">
+                                    <label for="contact-wa" class="admin-label">WhatsApp Number</label>
+                                    <input type="text" id="contact-wa" name="whatsapp" class="admin-input" placeholder="+91 9236011887">
                                 </div>
                             </div>
                             <div class="pt-2">
@@ -467,6 +478,50 @@
                 <div class="flex gap-3 pt-1">
                     <button type="submit" id="admin-item-save" class="btn btn-primary flex-1">Save</button>
                     <button type="button" id="admin-item-cancel" class="btn btn-ghost">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Profile Modal -->
+    <div id="admin-profile-overlay" class="modal-overlay hidden">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-profile-modal-title">
+            <div class="flex items-center justify-between mb-5">
+                <h2 id="admin-profile-modal-title" class="text-lg font-bold text-white">Admin Profile</h2>
+                <button type="button" id="admin-profile-close" class="admin-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <form id="admin-profile-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="profile-email" class="admin-label">Email</label>
+                        <input type="email" id="profile-email" class="admin-input opacity-70 cursor-not-allowed" disabled>
+                    </div>
+                    <div>
+                        <label for="profile-role" class="admin-label">Role</label>
+                        <input type="text" id="profile-role" class="admin-input opacity-70 cursor-not-allowed uppercase" disabled>
+                    </div>
+                </div>
+                <div>
+                    <label for="profile-name" class="admin-label">Full Name *</label>
+                    <input type="text" id="profile-name" name="full_name" class="admin-input" required placeholder="Your full name">
+                </div>
+                <div>
+                    <label for="profile-phone" class="admin-label">Phone</label>
+                    <input type="text" id="profile-phone" name="phone" class="admin-input" placeholder="+92 300 0000000">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="profile-country" class="admin-label">Country</label>
+                        <input type="text" id="profile-country" name="country" class="admin-input" placeholder="Pakistan">
+                    </div>
+                    <div>
+                        <label for="profile-city" class="admin-label">City</label>
+                        <input type="text" id="profile-city" name="city" class="admin-input" placeholder="Lahore">
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-1">
+                    <button type="submit" id="admin-profile-save" class="btn btn-primary flex-1">Save Profile</button>
+                    <button type="button" id="admin-profile-cancel" class="btn btn-ghost">Cancel</button>
                 </div>
             </form>
         </div>
