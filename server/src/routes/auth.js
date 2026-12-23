@@ -1,13 +1,6 @@
 import { Router } from 'express';
 import { signUp, signIn, signOut } from '../services/neonAuth.js';
-import { query } from '../config/db.js';
-import {
-  getOrCreateUserByAuthId,
-  authRequired,
-  COOKIE_NAME,
-  HARDCODED_ADMIN,
-  signLocalAdminToken,
-} from '../middleware/auth.js';
+import { getOrCreateUserByAuthId, authRequired, COOKIE_NAME } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -57,61 +50,6 @@ router.post('/signin', async (req, res) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-
-    const normalizedEmail = email.trim().toLowerCase();
-    if (normalizedEmail === HARDCODED_ADMIN.email && password === HARDCODED_ADMIN.password) {
-      let data = null;
-      try {
-        data = await signIn({ email: normalizedEmail, password });
-      } catch {
-        try {
-          data = await signUp({ name: HARDCODED_ADMIN.name, email: normalizedEmail, password });
-        } catch {
-          data = null;
-        }
-      }
-
-      if (data?.user) {
-        const appUser = await getOrCreateUserByAuthId(data.user.id, {
-          email: data.user.email,
-          name: data.user.name || HARDCODED_ADMIN.name,
-        });
-        if (appUser.role !== 'admin') {
-          await query(`UPDATE users SET role = 'admin', updated_at = now() WHERE id = $1`, [appUser.id]);
-          appUser.role = 'admin';
-        }
-        if (data.token) res.cookie(COOKIE_NAME, data.token, COOKIE_OPTS);
-        return res.json({ user: serializeUser(appUser, data.user.email), success: true });
-      }
-
-      // Fallback: issue a signed local admin session cookie (reusing DB user row if present)
-      let existing = null;
-      try {
-        const r = await query(
-          `SELECT u.* FROM users u JOIN neon_auth.user au ON au.id = u.auth_id WHERE lower(au.email) = $1`,
-          [normalizedEmail]
-        );
-        existing = r.rows[0] || null;
-        if (existing && existing.role !== 'admin') {
-          await query(`UPDATE users SET role = 'admin', updated_at = now() WHERE id = $1`, [existing.id]);
-          existing.role = 'admin';
-        }
-      } catch {}
-
-      const adminUser = existing
-        ? serializeUser(existing, normalizedEmail)
-        : {
-            id: '00000000-0000-0000-0000-000000000001',
-            authId: '00000000-0000-0000-0000-000000000001',
-            email: normalizedEmail,
-            name: HARDCODED_ADMIN.name,
-            role: 'admin',
-          };
-      const localToken = signLocalAdminToken(adminUser);
-      res.cookie(COOKIE_NAME, localToken, COOKIE_OPTS);
-      return res.json({ user: adminUser, success: true });
-    }
-
     const data = await signIn({ email, password });
     const user = data.user;
     const appUser = await getOrCreateUserByAuthId(user.id, { email: user.email, name: user.name });

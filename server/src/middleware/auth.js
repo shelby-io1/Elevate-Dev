@@ -1,47 +1,11 @@
 import 'dotenv/config';
-import jwt from 'jsonwebtoken';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { query } from '../config/db.js';
 
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
 const AUDIENCE = process.env.NEON_AUTH_ORIGIN || new URL(process.env.NEON_AUTH_URL).origin;
-const LOCAL_ADMIN_SECRET = process.env.SESSION_SECRET || 'elevatedev-local-admin-secret';
 
 export const COOKIE_NAME = 'edev_session';
-
-export const HARDCODED_ADMIN = {
-  email: 'shahikhan2022@gmail.com',
-  password: 'Abcd@1234',
-  name: 'Admin',
-};
-
-export function signLocalAdminToken(user) {
-  return jwt.sign(
-    {
-      kind: 'hardcoded_admin',
-      id: user.id,
-      authId: user.authId || user.id,
-      email: user.email,
-      name: user.name || HARDCODED_ADMIN.name,
-      role: 'admin',
-    },
-    LOCAL_ADMIN_SECRET,
-    { expiresIn: '7d' }
-  );
-}
-
-export function verifyLocalAdminToken(token) {
-  if (!token) return null;
-  try {
-    const payload = jwt.verify(token, LOCAL_ADMIN_SECRET);
-    if (payload?.kind === 'hardcoded_admin' && payload.role === 'admin') {
-      return payload;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
 export async function getOrCreateUserByAuthId(authId, { email = '', name = '' } = {}) {
   let r = await query('SELECT * FROM users WHERE auth_id = $1', [authId]);
@@ -107,17 +71,6 @@ export function authRequired(req, res, next) {
         if (appUser) identity = { authId: payload.sub, email: payload.email, appUser };
       }
     } else if (cookieToken) {
-      const localAdmin = verifyLocalAdminToken(cookieToken);
-      if (localAdmin) {
-        req.user = {
-          id: localAdmin.id,
-          authId: localAdmin.authId,
-          email: localAdmin.email,
-          name: localAdmin.name,
-          role: 'admin',
-        };
-        return next();
-      }
       const session = await validateSessionToken(cookieToken);
       if (session) {
         const appUser = await loadUserFromAuthId(session.authId);
