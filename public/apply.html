@@ -251,6 +251,10 @@
         function renderPicker(items, listType) {
             const list = $('picker-list');
             list.innerHTML = '';
+            if (!items || !items.length) {
+                list.innerHTML = '<p class="col-span-full text-slate-400 text-sm py-6 text-center">No programs available yet. Please check back soon.</p>';
+                return;
+            }
             items.forEach((item) => {
                 const btn = document.createElement('button');
                 btn.className = 'text-left p-4 rounded-xl bg-slate-900/50 border border-slate-800 hover:border-cyan-500/40 hover:bg-slate-800/50 transition-all';

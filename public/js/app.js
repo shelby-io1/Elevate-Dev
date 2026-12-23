@@ -61,21 +61,41 @@
         }
 
         // ============================================
-        // === CATALOG DATA (DB-backed, with fallback) ===
+        // === CATALOG DATA (100% DB-backed) ===
         // ============================================
-        // Internship tracks and training courses are managed by the admin
-        // panel and served through GET /api/catalogs. If the fetch fails
-        // or returns nothing (offline / static hosting), the hardcoded
-        // fallback arrays below are used instead.
+        // Internship tracks and training courses are managed exclusively
+        // through the admin portal and served via GET /api/catalogs.
         const CATALOG_API_URL = '/api/catalogs';
         let catalogPromise = null;
+        let liveCatalog = { tracks: [], courses: [] };
+
+        function escapeCatalogHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         function getCatalog() {
             if (!catalogPromise) {
-                catalogPromise = fetch(CATALOG_API_URL, { credentials: 'same-origin' })
+                catalogPromise = fetch(CATALOG_API_URL, { credentials: 'same-origin', cache: 'no-store' })
                     .then((res) => (res.ok ? res.json() : null))
-                    .then((payload) => (payload && payload.success && payload.data ? payload.data : { tracks: [], courses: [] }))
-                    .catch(() => ({ tracks: [], courses: [] }));
+                    .then((payload) => {
+                        const data = payload && payload.success && payload.data
+                            ? {
+                                tracks: Array.isArray(payload.data.tracks) ? payload.data.tracks.filter((t) => t.is_active !== false) : [],
+                                courses: Array.isArray(payload.data.courses) ? payload.data.courses.filter((c) => c.is_active !== false) : [],
+                            }
+                            : { tracks: [], courses: [] };
+                        liveCatalog = data;
+                        return data;
+                    })
+                    .catch(() => {
+                        liveCatalog = { tracks: [], courses: [] };
+                        return liveCatalog;
+                    });
             }
             return catalogPromise;
         }
@@ -85,425 +105,61 @@
         // --- Certificate Database API Logic ---
         const VERIFICATION_API_URL = "https://script.google.com/macros/s/AKfycbwec1gW-RqOhBNwYme54-BpH611zyrIz7lsG5ZZzAgsSEBUYuYCx7-LbyW8buKzcQkwjg/exec";
 
-        // --- Internship info data and helper logic ---
-        const internshipInfoCatalog = {
-            'artificial intelligence (ai)': {
-                title: 'Artificial Intelligence (AI)',
-                summary: 'Learn core AI concepts and build guided machine learning mini-projects.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Weekly Mentor Calls',
-                points: ['Python + AI foundations', 'Hands-on ML model practice', 'Project presentation with feedback']
-            },
-            'full stack development': {
-                title: 'Full Stack development',
-                summary: 'Build complete web applications with frontend and backend workflows.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '7-9 hrs/week',
-                mentor: 'Live Code Reviews',
-                points: ['Frontend + backend architecture', 'Database integration and APIs', 'Deployable full-stack project']
-            },
-            'python programming': {
-                title: 'Python Programming',
-                summary: 'Strengthen Python fundamentals and apply them in practical tasks.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Guided Support',
-                points: ['Core syntax and problem-solving', 'Data handling and scripting', 'Portfolio-ready Python assignment']
-            },
-            'data science': {
-                title: 'Data Science',
-                summary: 'Analyze datasets and build data-driven insights using standard tools.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Weekly Mentor Calls',
-                points: ['Data cleaning and visualization', 'Model basics and evaluation', 'Case-study driven capstone']
-            },
-            'data analytics': {
-                title: 'Data Analytics',
-                summary: 'Turn raw data into meaningful dashboards and business insights.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Guided Support',
-                points: ['Excel/BI style reporting', 'Data storytelling basics', 'Analytics mini project']
-            },
-            'java programming': {
-                title: 'Java programming',
-                summary: 'Build strong Java fundamentals for real-world application development.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Guided Support',
-                points: ['OOP and Java syntax', 'Collections and core libraries', 'Hands-on Java assignment']
-            },
-            'cyber security': {
-                title: 'Cyber Security',
-                summary: 'Understand attack surfaces and defensive practices for secure systems.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Weekly Mentor Calls',
-                points: ['Security fundamentals', 'Threat and vulnerability basics', 'Security analysis project']
-            },
-            'cloud computing (aws/azure)': {
-                title: 'Cloud Computing (AWS/Azure)',
-                summary: 'Learn cloud services and deployment workflows on major platforms.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Live Sessions',
-                points: ['Cloud architecture basics', 'Compute/storage/network services', 'Cloud deployment assignment']
-            },
-            'ui/ux design': {
-                title: 'UI/UX design',
-                summary: 'Design intuitive interfaces and user-focused digital experiences.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Design Critiques',
-                points: ['Wireframes and user flows', 'Visual hierarchy and usability', 'Interface redesign project']
-            },
-            'digital marketing': {
-                title: 'Digital Marketing',
-                summary: 'Explore practical strategies for social, SEO, and performance marketing.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-6 hrs/week',
-                mentor: 'Campaign Feedback',
-                points: ['Channel planning basics', 'Content + analytics tracking', 'Campaign planning exercise']
-            },
-            'stock market trading and analysis': {
-                title: 'Stock Market Trading and Analysis',
-                summary: 'Understand market structures, indicators, and analysis frameworks.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '4-6 hrs/week',
-                mentor: 'Guided Sessions',
-                points: ['Market fundamentals', 'Risk and trend analysis basics', 'Strategy simulation task']
-            },
-            'autocad': {
-                title: 'AutoCAD',
-                summary: 'Create technical drawings and design layouts using AutoCAD workflows.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Practice Reviews',
-                points: ['Drawing tools and layers', 'Dimensioning and standards', 'Mini drafting project']
-            },
-            'internet of things (iot)': {
-                title: 'Internet of things (IOT)',
-                summary: 'Build connected device concepts and IoT data flow understanding.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Lab Guidance',
-                points: ['Sensors and device basics', 'IoT communication concepts', 'Prototype planning task']
-            },
-            'generative ai': {
-                title: 'Generative AI',
-                summary: 'Use modern GenAI tools and prompting approaches for practical outputs.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Prompt Reviews',
-                points: ['GenAI model fundamentals', 'Prompt design patterns', 'Applied GenAI project']
-            },
-            'frontend development': {
-                title: 'Frontend development',
-                summary: 'Create responsive and interactive interfaces with modern frontend tools.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Code Reviews',
-                points: ['HTML/CSS/JS workflows', 'Responsive UI implementation', 'Frontend portfolio project']
-            },
-            'backend development': {
-                title: 'Backend development',
-                summary: 'Build server-side logic, APIs, and database-connected systems.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Code Reviews',
-                points: ['API design basics', 'Auth + data persistence', 'Backend service project']
-            },
-            'devops': {
-                title: 'DevOps',
-                summary: 'Learn CI/CD and automation practices for reliable software delivery.',
-                duration: '8 Weeks',
-                mode: 'Online',
-                effort: '6-8 hrs/week',
-                mentor: 'Pipeline Walkthroughs',
-                points: ['CI/CD foundations', 'Automation and environment setup', 'Deployment pipeline task']
-            },
-            'blockchain technology': {
-                title: 'Blockchain technology',
-                summary: 'Understand decentralized systems, smart contracts, and blockchain basics.',
-                duration: '6 Weeks',
-                mode: 'Online',
-                effort: '5-7 hrs/week',
-                mentor: 'Concept Guidance',
-                points: ['Blockchain architecture', 'Smart contract fundamentals', 'Simple use-case prototype']
-            },
-            'prompt engineering': {
-                title: 'Prompt engineering',
-                summary: 'Learn structured prompting to improve AI output quality and reliability.',
+        function buildDynamicInternshipDetail(track) {
+            if (!track) return null;
+            return {
+                title: track.title,
+                summary: track.description || 'Structured, mentor-led virtual internship with hands-on project deliverables.',
                 duration: '4 Weeks',
-                mode: 'Online',
-                effort: '4-5 hrs/week',
-                mentor: 'Prompt Reviews',
-                points: ['Prompt frameworks', 'Evaluation and iteration', 'Applied prompting assignment']
-            },
-            'robotics and automation': {
-                title: 'Robotics and Automation',
-                summary: 'Explore automation workflows and robotics fundamentals in practical contexts.',
-                duration: '8 Weeks',
-                mode: 'Online',
+                mode: 'Virtual',
                 effort: '6-8 hrs/week',
-                mentor: 'Weekly Mentor Calls',
-                points: ['Automation logic basics', 'Robotic system components', 'Process automation project']
-            }
-        };
+                mentor: 'Mentor guidance + doubt support',
+                points: [
+                    `Core ${track.category || 'domain'} foundations and workflows`,
+                    'Hands-on project milestones with mentor feedback',
+                    'Portfolio-ready deliverable and verified certificate',
+                ],
+            };
+        }
 
-        const careerInfoCatalog = {
-            'data science': {
-                title: 'Data Science',
-                summary: 'Master data analysis, visualization, and predictive modeling using Python, Pandas, and Scikit-learn. Become an expert in extracting actionable insights from complex datasets.',
-                salary: 'PKR 15,000',
-                jobs: 'PKR 6,000',
-                growth: '8 Weeks',
+        function buildDynamicCareerDetail(course) {
+            if (!course) return null;
+            const origPrice = course.original_price_pkr
+                ? 'PKR ' + Number(course.original_price_pkr).toLocaleString('en-US')
+                : '—';
+            const discPrice = course.price_pkr
+                ? 'PKR ' + Number(course.price_pkr).toLocaleString('en-US')
+                : 'Free';
+            const dur = course.duration_weeks ? `${course.duration_weeks} Weeks` : 'Flexible';
+            return {
+                title: course.title,
+                summary: course.description || 'Hands-on, mentor-led training course designed to build practical career skills.',
+                salary: origPrice,
+                jobs: discPrice,
+                growth: dur,
                 experience: 'Live Classes',
-                master: ['Python Programming', 'Data Visualization (Matplotlib, Seaborn)', 'Machine Learning (Scikit-Learn)', 'Statistical Analysis & Hypothesis Testing', 'Real-world Capstone Projects'],
-                checklist: ['Complete 5 hands-on projects', 'Participate in live Q&A sessions', 'Pass the final certification exam', 'Build a professional portfolio']
-            },
-            'data analytics': {
-                title: 'Data Analytics',
-                summary: 'Learn to extract actionable insights using Excel, SQL, Tableau, and PowerBI. Transform raw data into compelling stories that drive business decisions.',
-                salary: 'PKR 12,000',
-                jobs: 'PKR 4,500',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Advanced Excel & Dashboards', 'SQL Querying & Database Management', 'Tableau & PowerBI Visualization', 'Data Cleaning & Preprocessing', 'Business Intelligence Strategies'],
-                checklist: ['Design interactive dashboards', 'Solve real business case studies', 'Build a GitHub data portfolio', 'Interview preparation']
-            },
-            'generative ai': {
-                title: 'Generative AI',
-                summary: 'Build advanced AI applications using LLMs, LangChain, and OpenAI APIs. Learn how to integrate cutting-edge language models into your software.',
-                salary: 'PKR 18,000',
-                jobs: 'PKR 7,500',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Large Language Models (LLMs)', 'LangChain & Vector Databases', 'OpenAI API Integration', 'Prompt Engineering Fundamentals', 'Building Custom AI Chatbots'],
-                checklist: ['Deploy a custom LLM app', 'Understand Retrieval-Augmented Generation (RAG)', 'Master fine-tuning concepts', 'Build an AI portfolio']
-            },
-            'machine learning': {
-                title: 'Machine Learning',
-                summary: 'Design self-learning algorithms and deploy real-world machine learning models. Dive deep into supervised, unsupervised, and deep learning.',
-                salary: 'PKR 15,000',
-                jobs: 'PKR 6,000',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Supervised & Unsupervised Learning', 'Neural Networks & Deep Learning Basics', 'Model Evaluation & Tuning', 'Feature Engineering', 'Model Deployment (Flask/FastAPI)'],
-                checklist: ['Build a predictive model from scratch', 'Optimize model hyperparameters', 'Deploy model to cloud', 'Prepare for technical ML interviews']
-            },
-            'python': {
-                title: 'Python',
-                summary: 'Master Python programming from basics to advanced automation scripts. The perfect starting point for any career in tech, data, or automation.',
-                salary: 'PKR 9,000',
-                jobs: 'PKR 3,000',
-                growth: '4 Weeks',
-                experience: 'Live Classes',
-                master: ['Core Python Syntax & Data Structures', 'Object-Oriented Programming (OOP)', 'File Handling & Web Scraping', 'Automation & Scripting', 'API Integration'],
-                checklist: ['Write automated scripts', 'Build a web scraper', 'Complete daily coding challenges', 'Earn Python Certification']
-            },
-            'prompt engineering': {
-                title: 'Prompt Engineering',
-                summary: 'Master the art of crafting precise prompts to control advanced AI models. Learn how to maximize the output quality of ChatGPT, Midjourney, and more.',
-                salary: 'PKR 7,500',
-                jobs: 'PKR 2,400',
-                growth: '4 Weeks',
-                experience: 'Live Classes',
-                master: ['Advanced Prompt Structures', 'Few-Shot & Chain-of-Thought Prompting', 'Image Generation Prompts', 'Automating Workflows with AI', 'Bypassing AI Limitations'],
-                checklist: ['Create a prompt library', 'Automate a daily task', 'Design complex AI personas', 'Master image generation']
-            },
+                master: [
+                    `Core concepts & practical workflows in ${course.title}`,
+                    `Industry tools used in ${course.category || 'modern tech'}`,
+                    'Real-world guided exercises and code/project reviews',
+                    'Portfolio-ready capstone deliverable',
+                ],
+                checklist: [
+                    `Create one ${course.title} case-study project`,
+                    'Participate in live Q&A and mentor feedback sessions',
+                    'Track measurable results and impact storytelling',
+                    'Build a portfolio and resume aligned to this track',
+                ],
+            };
+        }
 
-            // Engineering & Cloud
-            'full stack web dev': {
-                title: 'Full Stack Web Dev',
-                summary: 'Build scalable web applications from scratch using the MERN stack. Become a complete developer capable of handling both frontend and backend.',
-                salary: 'PKR 18,000',
-                jobs: 'PKR 7,500',
-                growth: '12 Weeks',
-                experience: 'Live Classes',
-                master: ['HTML5, CSS3, & Modern JavaScript', 'React.js Frontend Development', 'Node.js & Express.js Backend', 'MongoDB Database Management', 'Authentication & REST APIs'],
-                checklist: ['Build a full E-commerce application', 'Deploy app to Heroku/Vercel', 'Implement JWT Authentication', 'Build a complete developer portfolio']
-            },
-            'frontend web dev': {
-                title: 'Frontend Web Dev',
-                summary: 'Create stunning, responsive UIs using HTML, CSS, JavaScript, and React. Focus entirely on the user experience and visual interface.',
-                salary: 'PKR 12,000',
-                jobs: 'PKR 4,500',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Responsive Web Design', 'Advanced CSS (Flexbox, Grid, Tailwind)', 'JavaScript DOM Manipulation', 'React Components & Hooks', 'State Management (Redux/Context)'],
-                checklist: ['Build a modern React dashboard', 'Master mobile-first design', 'Optimize web performance', 'Prepare for Frontend interviews']
-            },
-            'backend web dev': {
-                title: 'Backend Web Dev',
-                summary: 'Build robust server-side APIs and manage databases using Node.js and MongoDB. Focus on the logic and data that powers the web.',
-                salary: 'PKR 13,500',
-                jobs: 'PKR 5,100',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Node.js & Express Framework', 'RESTful API Design', 'Database Modeling (MongoDB/SQL)', 'Security & Authentication', 'Server Deployment'],
-                checklist: ['Design a scalable API', 'Implement secure user login', 'Write backend unit tests', 'Deploy server to AWS/DigitalOcean']
-            },
-            'java': {
-                title: 'Java',
-                summary: 'Learn core to advanced Java programming and build enterprise applications. A timeless language essential for large-scale corporate software.',
-                salary: 'PKR 10,500',
-                jobs: 'PKR 3,900',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Java Core Concepts', 'Object-Oriented Programming Mastery', 'Collections Framework & Generics', 'Multithreading & Concurrency', 'JDBC & Basic Spring Boot Concepts'],
-                checklist: ['Build a console-based application', 'Master data structures in Java', 'Connect Java to a database', 'Pass Java Certification Exam']
-            },
-            'cloud computing': {
-                title: 'Cloud Computing',
-                summary: 'Master AWS and Azure to deploy, manage, and scale cloud infrastructure. Learn how modern internet applications are hosted.',
-                salary: 'PKR 15,000',
-                jobs: 'PKR 6,000',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Cloud Fundamentals (IaaS, PaaS, SaaS)', 'AWS Core Services (EC2, S3, RDS)', 'Networking & Security (VPC, IAM)', 'Serverless Architecture (Lambda)', 'Cloud Monitoring & Billing'],
-                checklist: ['Deploy a web app on AWS', 'Configure an auto-scaling group', 'Set up cloud security policies', 'Prepare for AWS Cloud Practitioner Certification']
-            },
-            'devops': {
-                title: 'DevOps',
-                summary: 'Learn CI/CD pipelines, Docker, Kubernetes, and infrastructure automation. Bridge the gap between development and operations.',
-                salary: 'PKR 16,500',
-                jobs: 'PKR 6,600',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Linux & Shell Scripting', 'Git & Version Control Workflows', 'Continuous Integration/Deployment (Jenkins/Actions)', 'Containerization (Docker)', 'Orchestration (Kubernetes) & IaC (Terraform)'],
-                checklist: ['Build an automated CI/CD pipeline', 'Dockerize a multi-tier application', 'Deploy a Kubernetes cluster', 'Automate infrastructure provisioning']
-            },
-
-            // Design & Product
-            'ui/ux design': {
-                title: 'UI/UX Design',
-                summary: 'Design intuitive, highly-converting user experiences using Figma. Learn the psychology of design and user interaction.',
-                salary: 'PKR 12,000',
-                jobs: 'PKR 4,500',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Design Thinking & User Research', 'Wireframing & Prototyping in Figma', 'Visual Design Principles (Typography, Color)', 'Usability Testing', 'Building Design Systems'],
-                checklist: ['Create a complete app prototype', 'Conduct user interviews', 'Design a stunning Behance portfolio', 'Master Figma auto-layout']
-            },
-            'digital marketing': {
-                title: 'Digital Marketing',
-                summary: 'Master SEO, SEM, social media marketing, and data-driven ad campaigns. Learn how to grow businesses online.',
-                salary: 'PKR 10,500',
-                jobs: 'PKR 3,900',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Search Engine Optimization (SEO)', 'Google Ads & Pay-Per-Click (PPC)', 'Social Media Strategy (Meta, LinkedIn)', 'Content Marketing & Email Campaigns', 'Google Analytics & Tracking'],
-                checklist: ['Run a live ad campaign', 'Perform a full SEO audit', 'Create a social media content calendar', 'Earn Google Ads Certification']
-            },
-            'business analytics': {
-                title: 'Business Analytics',
-                summary: 'Bridge business needs with technical solutions through strategic analytics. Learn to solve complex corporate problems with data.',
-                salary: 'PKR 13,500',
-                jobs: 'PKR 5,100',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Business Problem Framing', 'Data Manipulation with Excel/SQL', 'Dashboarding & Reporting', 'Financial Analysis Basics', 'Stakeholder Communication & Presentation'],
-                checklist: ['Solve a Harvard business case study', 'Create an executive dashboard', 'Present data findings effectively', 'Master advanced Excel modeling']
-            },
-            'autocad': {
-                title: 'AutoCad',
-                summary: 'Master 2D and 3D computer-aided design for engineering and architecture. Create precise technical drawings.',
-                salary: 'PKR 9,000',
-                jobs: 'PKR 3,000',
-                growth: '4 Weeks',
-                experience: 'Live Classes',
-                master: ['AutoCAD Interface & Navigation', '2D Drafting & Annotation', 'Layers, Blocks, & Attributes', '3D Modeling Basics', 'Plotting & Publishing Drawings'],
-                checklist: ['Draft a complete floor plan', 'Create a 3D mechanical part model', 'Organize complex drawings with layers', 'Prepare for Autodesk Certification']
-            },
-
-            // Emerging Tech
-            'cyber security': {
-                title: 'Cyber Security',
-                summary: 'Protect networks and systems from complex cyber threats and vulnerabilities. Learn ethical hacking and defense strategies.',
-                salary: 'PKR 16,500',
-                jobs: 'PKR 6,600',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Networking Fundamentals & Protocols', 'Ethical Hacking & Penetration Testing', 'Web Application Security (OWASP Top 10)', 'Cryptography Basics', 'Incident Response & Forensics'],
-                checklist: ['Perform a vulnerability assessment', 'Exploit a secure lab environment', 'Secure a Linux server', 'Prepare for CompTIA Security+']
-            },
-            'iot': {
-                title: 'IOT',
-                summary: 'Build Internet of Things devices and connect them through cloud ecosystems. Learn hardware integration and sensor programming.',
-                salary: 'PKR 15,000',
-                jobs: 'PKR 6,000',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Microcontrollers (Arduino, Raspberry Pi)', 'Sensor Integration & Data Collection', 'IoT Communication Protocols (MQTT, HTTP)', 'Cloud Integration for IoT', 'Edge Computing Basics'],
-                checklist: ['Build a smart home device prototype', 'Connect sensors to a cloud dashboard', 'Write embedded C/Python code', 'Implement secure device communication']
-            },
-            'game development': {
-                title: 'Game Development',
-                summary: 'Create 2D and 3D interactive entertainment experiences using Unity. Bring your imagination to life.',
-                salary: 'PKR 18,000',
-                jobs: 'PKR 7,500',
-                growth: '10 Weeks',
-                experience: 'Live Classes',
-                master: ['Unity Engine Navigation', 'C# Scripting for Games', '2D/3D Physics & Animation', 'Game Design Principles', 'UI & Audio Integration'],
-                checklist: ['Build a complete 2D platformer', 'Create a 3D environment prototype', 'Implement character controllers', 'Publish a game to itch.io']
-            },
-            'blockchain': {
-                title: 'Blockchain',
-                summary: 'Build decentralized applications and write secure smart contracts on Web3. Learn the technology powering the new internet.',
-                salary: 'PKR 19,500',
-                jobs: 'PKR 9,000',
-                growth: '8 Weeks',
-                experience: 'Live Classes',
-                master: ['Cryptography & Blockchain Fundamentals', 'Ethereum & Smart Contract Architecture', 'Solidity Programming Language', 'Web3.js / Ethers.js Frontend Integration', 'DeFi Concepts & Tokenomics'],
-                checklist: ['Write & deploy an ERC-20 token', 'Build a decentralized voting DApp', 'Audit a smart contract for security', 'Understand zero-knowledge proofs']
-            },
-            'stock market': {
-                title: 'Stock Market',
-                summary: 'Learn technical analysis, trading strategies, and investment portfolio management. Master the financial markets.',
-                salary: 'PKR 12,000',
-                jobs: 'PKR 4,500',
-                growth: '6 Weeks',
-                experience: 'Live Classes',
-                master: ['Fundamental Analysis & Valuation', 'Technical Analysis (Charts, Indicators)', 'Risk Management & Position Sizing', 'Options & Derivatives Trading', 'Trading Psychology'],
-                checklist: ['Analyze a real company balance sheet', 'Backtest a trading strategy', 'Manage a simulated paper trading portfolio', 'Develop a daily trading routine']
-            },
-            'robotics': {
-                title: 'Robotics',
-                summary: 'Design and program autonomous robotic systems from the ground up. Combine hardware, software, and AI.',
-                salary: 'PKR 18,000',
-                jobs: 'PKR 7,500',
-                growth: '10 Weeks',
-                experience: 'Live Classes',
-                master: ['Kinematics & Robot Dynamics', 'Robot Operating System (ROS)', 'Computer Vision for Robotics', 'Path Planning & Navigation Algorithms', 'Hardware Integration'],
-                checklist: ['Simulate an autonomous rover', 'Implement object detection with cameras', 'Write ROS nodes in Python/C++', 'Build a line-following robot prototype']
-            }
-        };
-
-        let activeInternshipTitle = 'Artificial Intelligence (AI)';
+        let activeInternshipTitle = '';
         let internshipInfoEventsBound = false;
-        let activeCareerTitle = 'Data Analyst';
+        let activeCareerTitle = '';
         let careerInfoEventsBound = false;
         let internshipsGridBuilt = false;
         let careersGridBuilt = false;
+        let homeCatalogBuilt = false;
         const SCROLL_STORE_KEY = 'decodeLabsRouteScrollY';
         let scrollSaveTimer = null;
         let lastSavedRouteKey = '';
@@ -654,43 +310,38 @@
         }
 
         function getCourseRecommendation(goal, interest, time) {
-            const courseProfiles = [
-                { title: 'Full Stack development', interest: 'software', goalTags: ['placement', 'projects'], intensity: 'intensive' },
-                { title: 'Frontend development', interest: 'software', goalTags: ['projects', 'creative'], intensity: 'medium' },
-                { title: 'Backend development', interest: 'software', goalTags: ['placement'], intensity: 'medium' },
-                { title: 'DevOps', interest: 'software', goalTags: ['placement'], intensity: 'intensive' },
-                { title: 'Cloud Computing (AWS/Azure)', interest: 'software', goalTags: ['placement'], intensity: 'intensive' },
-                { title: 'Artificial Intelligence (AI)', interest: 'ai-data', goalTags: ['ai', 'projects'], intensity: 'intensive' },
-                { title: 'Generative AI', interest: 'ai-data', goalTags: ['ai', 'creative'], intensity: 'medium' },
-                { title: 'Data Science', interest: 'ai-data', goalTags: ['ai', 'projects'], intensity: 'intensive' },
-                { title: 'Data Analytics', interest: 'ai-data', goalTags: ['business', 'placement'], intensity: 'medium' },
-                { title: 'Prompt engineering', interest: 'ai-data', goalTags: ['ai', 'creative'], intensity: 'light' },
-                { title: 'UI/UX design', interest: 'design', goalTags: ['creative', 'projects'], intensity: 'medium' },
-                { title: 'Digital Marketing', interest: 'design', goalTags: ['business', 'creative'], intensity: 'light' },
-                { title: 'Stock Market Trading and Analysis', interest: 'design', goalTags: ['business'], intensity: 'intensive' },
-                { title: 'Internet of things (IOT)', interest: 'emerging', goalTags: ['projects', 'placement'], intensity: 'medium' },
-                { title: 'Blockchain technology', interest: 'emerging', goalTags: ['projects'], intensity: 'medium' },
-                { title: 'Robotics and Automation', interest: 'emerging', goalTags: ['projects', 'placement'], intensity: 'intensive' }
-            ];
+            const tracks = liveCatalog.tracks || [];
+            if (!tracks.length) {
+                return {
+                    title: 'No programs published yet',
+                    reason: 'No internship programs are currently available. Check back soon.',
+                    alternatives: [],
+                    scorePercent: 0,
+                    fitTags: [],
+                    empty: true
+                };
+            }
 
-            const intensityScore = {
-                light: { light: 3, medium: 2, intensive: 1 },
-                medium: { light: 2, medium: 3, intensive: 2 },
-                intensive: { light: 1, medium: 2, intensive: 3 }
+            const interestKeywords = {
+                'software': ['software', 'cloud', 'web', 'full stack', 'frontend', 'backend', 'devops', 'java', 'cyber'],
+                'ai-data': ['ai', 'data', 'python', 'machine learning', 'ml', 'prompt', 'generative'],
+                'design': ['design', 'ui', 'ux', 'marketing', 'business', 'stock', 'cad'],
+                'emerging': ['emerging', 'iot', 'blockchain', 'robot', 'game', 'web3']
             };
+            const keywords = interestKeywords[interest] || [];
 
-            const scoredCourses = courseProfiles
-                .filter((course) => getInternshipDetailByTitle(course.title))
-                .map((course) => {
-                    let score = 0;
-                    if (course.interest === interest) score += 5;
-                    if (course.goalTags.includes(goal)) score += 4;
-                    score += intensityScore[time]?.[course.intensity] || 1;
-                    return { ...course, score };
+            const scoredCourses = tracks
+                .map((track) => {
+                    const haystack = `${track.title || ''} ${track.category || ''} ${track.description || ''}`.toLowerCase();
+                    let score = 4;
+                    if (keywords.some((kw) => haystack.includes(kw))) score += 5;
+                    if (goal === 'ai' && /ai|data|ml|prompt/.test(haystack)) score += 3;
+                    if (goal === 'placement' || goal === 'projects') score += 2;
+                    return { title: track.title, score };
                 })
                 .sort((a, b) => b.score - a.score);
 
-            const topCourse = scoredCourses[0] || { title: 'Artificial Intelligence (AI)' };
+            const topCourse = scoredCourses[0];
             const alternatives = scoredCourses.slice(1, 3).map((course) => course.title);
             const maxScore = 12;
             const scorePercent = Math.max(42, Math.min(99, Math.round(((topCourse.score || 0) / maxScore) * 100)));
@@ -699,8 +350,6 @@
                 `Interest: ${interest.replace('-', ' ')}`,
                 `Time: ${time}`
             ];
-            if (topCourse.interest === interest) fitTags.push('Strong domain match');
-            if (topCourse.goalTags && topCourse.goalTags.includes(goal)) fitTags.push('Career path aligned');
             const reason = `Matched to your goal (${goal.replace('-', ' ')}), interest in ${interest.replace('-', ' ')}, and ${time} weekly availability.`;
 
             return {
@@ -708,7 +357,8 @@
                 reason,
                 alternatives,
                 scorePercent,
-                fitTags
+                fitTags,
+                empty: false
             };
         }
 
@@ -794,7 +444,10 @@
         }
 
         function getInternshipDetailByTitle(title) {
-            return internshipInfoCatalog[normalizeInternshipTitle(title)] || null;
+            const key = normalizeInternshipTitle(title);
+            if (!key) return null;
+            const match = (liveCatalog.tracks || []).find((t) => normalizeInternshipTitle(t.title) === key);
+            return buildDynamicInternshipDetail(match);
         }
 
         function normalizeCareerTitle(title) {
@@ -802,40 +455,14 @@
         }
 
         function getCareerDetailByTitle(title) {
-            return careerInfoCatalog[normalizeCareerTitle(title)] || null;
-        }
-
-        const careerToInternshipMap = {
-            'data analyst': 'Data Analytics',
-            'cybersecurity analyst': 'Cyber Security',
-            'ml engineer': 'Artificial Intelligence (AI)',
-            'software developer': 'Full Stack development',
-            'cloud architect': 'Cloud Computing (AWS/Azure)',
-            'ui/ux designer': 'UI/UX design',
-            'ai specialist': 'Generative AI',
-            'network engineer': 'Cloud Computing (AWS/Azure)',
-            'devops engineer': 'DevOps',
-            'robotics engineer': 'Robotics and Automation',
-            'data scientist': 'Data Science',
-            'blockchain developer': 'Blockchain technology',
-            'game developer': 'Frontend development',
-            'systems analyst': 'Data Analytics',
-            'business analyst': 'Data Analytics',
-            'quantum researcher': 'Python Programming',
-            'ar/vr developer': 'Frontend development',
-            'it manager': 'Cloud Computing (AWS/Azure)',
-            'security consultant': 'Cyber Security',
-            'hardware engineer': 'Internet of things (IOT)'
-        };
-
-        function getMatchingInternshipForCareer(careerTitle) {
-            const normalizedCareerTitle = normalizeCareerTitle(careerTitle);
-            const mappedInternship = careerToInternshipMap[normalizedCareerTitle] || '';
-            return getInternshipDetailByTitle(mappedInternship) ? mappedInternship : 'Artificial Intelligence (AI)';
+            const key = normalizeCareerTitle(title);
+            if (!key) return null;
+            const match = (liveCatalog.courses || []).find((c) => normalizeCareerTitle(c.title) === key);
+            return buildDynamicCareerDetail(match);
         }
 
         function renderInternshipDetail(title) {
-            const detail = getInternshipDetailByTitle(title) || internshipInfoCatalog['artificial intelligence (ai)'];
+            const detail = getInternshipDetailByTitle(title) || buildDynamicInternshipDetail((liveCatalog.tracks || [])[0]);
             if (!detail) return;
 
             const titleEl = document.getElementById('internship-detail-title');
@@ -888,9 +515,8 @@
         }
 
         function renderCareerDetail(title) {
-            const detail = getCareerDetailByTitle(title) || careerInfoCatalog['data analyst'];
+            const detail = getCareerDetailByTitle(title) || buildDynamicCareerDetail((liveCatalog.courses || [])[0]);
             if (!detail) return;
-            const matchingInternshipTitle = getMatchingInternshipForCareer(detail.title);
 
             const titleEl = document.getElementById('career-detail-title');
             const summaryEl = document.getElementById('career-detail-summary');
@@ -2113,61 +1739,130 @@
             }, 100);
         }
 
-        // --- Hardcoded fallback training courses (used when /api/catalogs is offline) ---
-        const FALLBACK_CAREERS = [
-                // Data & AI
-                { title: 'Data Science', category: 'Data & AI Training', originalPrice: 'PKR 15,000', discountPrice: 'PKR 6,000', duration: '8 Weeks', description: 'Master data analysis, visualization, and predictive modeling using Python, Pandas, and Scikit-learn.' },
-                { title: 'Data Analytics', category: 'Data & AI Training', originalPrice: 'PKR 12,000', discountPrice: 'PKR 4,500', duration: '6 Weeks', description: 'Learn to extract actionable insights using Excel, SQL, Tableau, and PowerBI.' },
-                { title: 'Generative AI', category: 'Data & AI Training', originalPrice: 'PKR 18,000', discountPrice: 'PKR 7,500', duration: '8 Weeks', description: 'Build advanced AI applications using LLMs, LangChain, and OpenAI APIs.' },
-                { title: 'Machine Learning', category: 'Data & AI Training', originalPrice: 'PKR 15,000', discountPrice: 'PKR 6,000', duration: '8 Weeks', description: 'Design self-learning algorithms and deploy real-world machine learning models.' },
-                { title: 'Python', category: 'Data & AI Training', originalPrice: 'PKR 9,000', discountPrice: 'PKR 3,000', duration: '4 Weeks', description: 'Master Python programming from basics to advanced automation scripts.' },
-                { title: 'Prompt Engineering', category: 'Data & AI Training', originalPrice: 'PKR 7,500', discountPrice: 'PKR 2,400', duration: '4 Weeks', description: 'Master the art of crafting precise prompts to control advanced AI models.' },
+        // --- Dynamic Home Page Catalog Sections (DB-only) ---
+        function renderHomeInternshipCard(track) {
+            const title = escapeCatalogHtml(track.title);
+            const desc = escapeCatalogHtml(track.description || 'Mentor-led virtual internship with hands-on projects.');
+            const cat = escapeCatalogHtml(track.category || 'Internship');
+            return `
+                <div class="career-card edev-card glass-card rounded-2xl shadow-xl overflow-hidden">
+                    <div class="edev-card-head">
+                        <span class="edev-card-logo-badge">
+                            ${courseLogoMarkup(track.title, 'lazy', 'low')}
+                        </span>
+                        <span class="edev-card-head-tags">
+                            <span class="edev-card-cat">${cat}</span>
+                            <span class="edev-card-verified">&#10003; Verified</span>
+                        </span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">${title}</h3>
+                        <p class="text-gray-300 mb-5 text-sm">${desc}</p>
+                        <div class="edev-card-meta">
+                            <span>Remote</span><span>4 Weeks</span><span>Certificate</span>
+                        </div>
+                        <a href="apply.html?type=internship&amp;title=${encodeURIComponent(track.title)}" data-title="${title}"
+                           class="edev-card-btn mt-5 w-full font-semibold py-3 rounded-lg block text-center">
+                            Apply Now
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
 
-                // Engineering & Cloud
-                { title: 'Full Stack Web Dev', category: 'Engineering & Cloud Training', originalPrice: 'PKR 18,000', discountPrice: 'PKR 7,500', duration: '12 Weeks', description: 'Build scalable web applications from scratch using the MERN stack.' },
-                { title: 'Frontend Web Dev', category: 'Engineering & Cloud Training', originalPrice: 'PKR 12,000', discountPrice: 'PKR 4,500', duration: '6 Weeks', description: 'Create stunning, responsive UIs using HTML, CSS, JavaScript, and React.' },
-                { title: 'Backend Web Dev', category: 'Engineering & Cloud Training', originalPrice: 'PKR 13,500', discountPrice: 'PKR 5,100', duration: '8 Weeks', description: 'Build robust server-side APIs and manage databases using Node.js and MongoDB.' },
-                { title: 'Java', category: 'Engineering & Cloud Training', originalPrice: 'PKR 10,500', discountPrice: 'PKR 3,900', duration: '6 Weeks', description: 'Learn core to advanced Java programming and build enterprise applications.' },
-                { title: 'Cloud Computing', category: 'Engineering & Cloud Training', originalPrice: 'PKR 15,000', discountPrice: 'PKR 6,000', duration: '8 Weeks', description: 'Master AWS and Azure to deploy, manage, and scale cloud infrastructure.' },
-                { title: 'DevOps', category: 'Engineering & Cloud Training', originalPrice: 'PKR 16,500', discountPrice: 'PKR 6,600', duration: '8 Weeks', description: 'Learn CI/CD pipelines, Docker, Kubernetes, and infrastructure automation.' },
+        function renderHomeCourseCard(course) {
+            const title = escapeCatalogHtml(course.title);
+            const desc = escapeCatalogHtml(course.description || 'Hands-on training course with live mentor guidance.');
+            const dur = course.duration_weeks ? `${course.duration_weeks} Weeks` : 'Flexible';
+            const fee = course.price_pkr ? `PKR ${Number(course.price_pkr).toLocaleString('en-US')}` : 'Online';
+            return `
+                <div class="career-card edev-card glass-card rounded-2xl shadow-xl overflow-hidden">
+                    <div class="edev-card-head">
+                        <span class="edev-card-logo-badge">
+                            ${courseLogoMarkup(course.title, 'lazy', 'low')}
+                        </span>
+                        <span class="edev-card-cat">Training</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">${title}</h3>
+                        <p class="text-gray-300 mb-4 text-sm">${desc}</p>
+                        <div class="edev-card-meta">
+                            <span>${escapeCatalogHtml(fee)}</span><span>${escapeCatalogHtml(dur)}</span><span>Mentor-Led</span>
+                        </div>
+                        <a href="apply.html?type=training&amp;title=${encodeURIComponent(course.title)}" data-title="${title}"
+                           class="edev-card-btn mt-5 w-full font-semibold py-3 rounded-lg block text-center">
+                            Enroll Now
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
 
-                // Design & Product
-                { title: 'UI/UX Design', category: 'Design & Product Training', originalPrice: 'PKR 12,000', discountPrice: 'PKR 4,500', duration: '6 Weeks', description: 'Design intuitive, highly-converting user experiences using Figma.' },
-                { title: 'Digital Marketing', category: 'Design & Product Training', originalPrice: 'PKR 10,500', discountPrice: 'PKR 3,900', duration: '6 Weeks', description: 'Master SEO, SEM, social media marketing, and data-driven ad campaigns.' },
-                { title: 'Business Analytics', category: 'Design & Product Training', originalPrice: 'PKR 13,500', discountPrice: 'PKR 5,100', duration: '8 Weeks', description: 'Bridge business needs with technical solutions through strategic analytics.' },
-                { title: 'AutoCad', category: 'Design & Product Training', originalPrice: 'PKR 9,000', discountPrice: 'PKR 3,000', duration: '4 Weeks', description: 'Master 2D and 3D computer-aided design for engineering and architecture.' },
+        function renderEmptyCatalogCard(message) {
+            return `
+                <div class="col-span-full glass-card rounded-2xl p-8 text-center border border-slate-800/80">
+                    <p class="text-slate-300 text-base font-medium">${escapeCatalogHtml(message)}</p>
+                </div>
+            `;
+        }
 
-                // Emerging Tech
-                { title: 'Cyber Security', category: 'Emerging & Leadership Training', originalPrice: 'PKR 16,500', discountPrice: 'PKR 6,600', duration: '8 Weeks', description: 'Protect networks and systems from complex cyber threats and vulnerabilities.' },
-                { title: 'IOT', category: 'Emerging & Leadership Training', originalPrice: 'PKR 15,000', discountPrice: 'PKR 6,000', duration: '8 Weeks', description: 'Build Internet of Things devices and connect them through cloud ecosystems.' },
-                { title: 'Game Development', category: 'Emerging & Leadership Training', originalPrice: 'PKR 18,000', discountPrice: 'PKR 7,500', duration: '10 Weeks', description: 'Create 2D and 3D interactive entertainment experiences using Unity.' },
-                { title: 'Blockchain', category: 'Emerging & Leadership Training', originalPrice: 'PKR 19,500', discountPrice: 'PKR 9,000', duration: '8 Weeks', description: 'Build decentralized applications and write secure smart contracts on Web3.' },
-                { title: 'Stock Market', category: 'Emerging & Leadership Training', originalPrice: 'PKR 12,000', discountPrice: 'PKR 4,500', duration: '6 Weeks', description: 'Learn technical analysis, trading strategies, and investment portfolio management.' },
-                { title: 'Robotics', category: 'Emerging & Leadership Training', originalPrice: 'PKR 18,000', discountPrice: 'PKR 7,500', duration: '10 Weeks', description: 'Design and program autonomous robotic systems from the ground up.' }
-            ];
+        async function buildHomeCatalogSections() {
+            if (homeCatalogBuilt) return;
+            homeCatalogBuilt = true;
 
-        // --- Function to build the careers grid ---
+            const data = await getCatalog();
+            const tracks = data.tracks || [];
+            const courses = data.courses || [];
+
+            const topProgramsEl = document.querySelector('#all-programs .home-programs-slider');
+            if (topProgramsEl) {
+                topProgramsEl.innerHTML = tracks.length
+                    ? tracks.slice(0, 3).map(renderHomeInternshipCard).join('')
+                    : renderEmptyCatalogCard('No internship programs published yet. Check back soon!');
+            }
+
+            const offerSliderEl = document.querySelector('.internships-offer-slider');
+            if (offerSliderEl) {
+                offerSliderEl.innerHTML = tracks.length
+                    ? tracks.slice(0, 6).map(renderHomeInternshipCard).join('')
+                    : renderEmptyCatalogCard('No internship programs published yet. Check back soon!');
+            }
+
+            const coursesSliderEl = document.querySelector('.career-options-slider');
+            if (coursesSliderEl) {
+                coursesSliderEl.innerHTML = courses.length
+                    ? courses.slice(0, 3).map(renderHomeCourseCard).join('')
+                    : renderEmptyCatalogCard('No training courses published yet. Check back soon!');
+            }
+
+            setupInternshipInfoButtons();
+            setupCareerInfoButtons();
+        }
+
+        // --- Function to build the careers grid (DB-only) ---
         async function buildCareersGrid() {
             if (careersGridBuilt) return;
             careersGridBuilt = true;
 
             const data = await getCatalog();
-            let careers = FALLBACK_CAREERS;
-            if (data.courses && data.courses.length) {
-                careers = data.courses
-                    .filter((c) => c.is_active !== false)
-                    .map((c) => ({
-                        title: c.title,
-                        category: c.category,
-                        originalPrice: c.original_price_pkr ? 'PKR ' + Number(c.original_price_pkr).toLocaleString('en-US') : '',
-                        discountPrice: c.price_pkr ? 'PKR ' + Number(c.price_pkr).toLocaleString('en-US') : '',
-                        duration: c.duration_weeks ? c.duration_weeks + ' Weeks' : '',
-                        description: c.description || '',
-                    }));
-            }
+            const careers = (data.courses || [])
+                .filter((c) => c.is_active !== false)
+                .map((c) => ({
+                    title: c.title,
+                    category: c.category || 'General',
+                    originalPrice: c.original_price_pkr ? 'PKR ' + Number(c.original_price_pkr).toLocaleString('en-US') : '',
+                    discountPrice: c.price_pkr ? 'PKR ' + Number(c.price_pkr).toLocaleString('en-US') : 'Free',
+                    duration: c.duration_weeks ? c.duration_weeks + ' Weeks' : 'Flexible',
+                    description: c.description || '',
+                }));
 
             const grid = document.getElementById('careers-grid');
             if (!grid) return;
+
+            if (!careers.length) {
+                grid.innerHTML = renderEmptyCatalogCard('No training courses have been published yet. Please check back soon!');
+                return;
+            }
 
             const groupedCareers = careers.reduce((acc, career) => {
                 if (!acc[career.category]) acc[career.category] = [];
@@ -2346,7 +2041,7 @@
                         </div>
                         <div class="internship-track-secondary">
                             <ul class="internship-track-benefits">${benefitsMarkup}</ul>
-                            <a class="internship-track-cta" href="apply.html?type=internship" target="_self" rel="noopener noreferrer">${selectedInsight.ctaLabel}</a>
+                            <a class="internship-track-cta" href="apply.html?type=training" target="_self" rel="noopener noreferrer">${selectedInsight.ctaLabel}</a>
                         </div>
                     </header>
                     <div class="internship-track-rail">${cardsMarkup}</div>
@@ -2360,54 +2055,29 @@
             careersGridBuilt = true;
         }
 
-        // --- Hardcoded fallback internship tracks (used when /api/catalogs is offline) ---
-        const FALLBACK_INTERNSHIPS = [
-                { title: 'Artificial Intelligence (AI)', division: 'Internship', category: 'AI & Data', imgText: 'AI', imgColor: '06b6d4', description: 'Build applied AI foundations with practical model workflows and evaluation methods.' },
-                { title: 'Python Programming', division: 'Internship', category: 'AI & Data', imgText: 'Python', imgColor: '06b6d4', description: 'Strengthen Python problem-solving, automation, and production-grade coding practices.' },
-                { title: 'Data Science', division: 'Internship', category: 'AI & Data', imgText: 'Data+Science', imgColor: '06b6d4', description: 'Apply data science workflows for modeling, validation, and business insight generation.' },
-                { title: 'Data Analytics', division: 'Internship', category: 'AI & Data', imgText: 'Data+Analytics', imgColor: '06b6d4', description: 'Translate raw business data into decision-ready reports and actionable dashboards.' },
-                { title: 'Generative AI', division: 'Internship', category: 'AI & Data', imgText: 'Gen+AI', imgColor: '34d399', description: 'Implement GenAI use cases with prompt strategy, quality control, and responsible output.' },
-
-                { title: 'Full Stack development', division: 'Internship', category: 'Software & Cloud', imgText: 'Full+Stack', imgColor: '06b6d4', description: 'Develop end-to-end web applications using modern frontend and backend architecture.' },
-                { title: 'Frontend development', division: 'Internship', category: 'Software & Cloud', imgText: 'Frontend', imgColor: '818cf8', description: 'Build performant interfaces with responsive design, accessibility, and component systems.' },
-                { title: 'Backend development', division: 'Internship', category: 'Software & Cloud', imgText: 'Backend', imgColor: '818cf8', description: 'Engineer backend services with APIs, databases, authentication, and deployment practices.' },
-                { title: 'Java programming', division: 'Internship', category: 'Software & Cloud', imgText: 'Java', imgColor: '06b6d4', description: 'Master Java fundamentals for scalable application development and backend services.' },
-                { title: 'Cloud Computing (AWS/Azure)', division: 'Internship', category: 'Software & Cloud', imgText: 'Cloud', imgColor: 'a78bfa', description: 'Design and deploy cloud-native workloads with reliability, security, and cost awareness.' },
-                { title: 'DevOps', division: 'Internship', category: 'Software & Cloud', imgText: 'DevOps', imgColor: 'f0abfc', description: 'Automate delivery pipelines with CI/CD, observability, and infrastructure workflows.' },
-                { title: 'Cyber Security', division: 'Internship', category: 'Software & Cloud', imgText: 'Cyber+Security', imgColor: 'a78bfa', description: 'Learn modern security practices for threat detection, prevention, and response.' },
-
-                { title: 'UI/UX design', division: 'Internship', category: 'Design & Business', imgText: 'UI%2FUX', imgColor: 'fbbf24', description: 'Create user-centered digital experiences through research, prototyping, and testing.' },
-                { title: 'Digital Marketing', division: 'Internship', category: 'Design & Business', imgText: 'Digital+Marketing', imgColor: 'fbbf24', description: 'Plan and execute measurable digital campaigns across channels and audience segments.' },
-                { title: 'Stock Market Trading and Analysis', division: 'Internship', category: 'Design & Business', imgText: 'Stock+Market', imgColor: 'f87171', description: 'Understand market behavior, technical analysis, and risk-aware trading strategies.' },
-                { title: 'AutoCAD', division: 'Internship', category: 'Design & Business', imgText: 'AutoCAD', imgColor: 'f87171', description: 'Develop drafting precision with industry-standard CAD workflows for design projects.' },
-
-                { title: 'Internet of things (IOT)', division: 'Internship', category: 'Emerging Tech', imgText: 'IOT', imgColor: '34d399', description: 'Build connected-device solutions using sensors, edge integration, and data pipelines.' },
-                { title: 'Blockchain technology', division: 'Internship', category: 'Emerging Tech', imgText: 'Blockchain', imgColor: 'f0abfc', description: 'Explore blockchain architecture, smart contracts, and decentralized application patterns.' },
-                { title: 'Prompt engineering', division: 'Internship', category: 'Emerging Tech', imgText: 'Prompt+Eng', imgColor: 'ffffff', description: 'Design robust prompt systems for reliable AI outputs and real-world task execution.' },
-                { title: 'Robotics and Automation', division: 'Internship', category: 'Emerging Tech', imgText: 'Robotics', imgColor: 'ffffff', description: 'Apply automation logic and robotics concepts to practical control and workflow scenarios.' }
-            ];
-
-        // --- Function to build the internships grid ---
+        // --- Function to build the internships grid (DB-only) ---
         async function buildInternshipsGrid() {
             if (internshipsGridBuilt) return;
             internshipsGridBuilt = true;
 
             const data = await getCatalog();
-            let internships = FALLBACK_INTERNSHIPS;
-            if (data.tracks && data.tracks.length) {
-                internships = data.tracks
-                    .filter((t) => t.is_active !== false)
-                    .map((t) => ({
-                        title: t.title,
-                        division: 'Internship',
-                        category: t.category || 'General',
-                        description: t.description || '',
-                        image: t.image || '',
-                    }));
-            }
+            const internships = (data.tracks || [])
+                .filter((t) => t.is_active !== false)
+                .map((t) => ({
+                    title: t.title,
+                    division: 'Internship',
+                    category: t.category || 'General',
+                    description: t.description || '',
+                    image: t.image || '',
+                }));
 
             const grid = document.getElementById('internships-grid');
             if (!grid) return; // Exit if grid isn't on the page
+
+            if (!internships.length) {
+                grid.innerHTML = renderEmptyCatalogCard('No internship programs have been published yet. Please check back soon!');
+                return;
+            }
 
             const groupedInternships = internships.reduce((acc, internship) => {
                 if (!acc[internship.category]) acc[internship.category] = [];
@@ -2500,7 +2170,7 @@
                         </div>
                         <div class="p-6">
                             <h3 class="text-xl font-bold text-white my-3">${intern.title}</h3>
-                            <p class="text-[11px] uppercase tracking-[0.14em] text-slate-400 mb-2">Remote Â· Mentor-led Â· Industry-aligned</p>
+                            <p class="text-[11px] uppercase tracking-[0.14em] text-slate-400 mb-2">Remote · Mentor-led · Industry-aligned</p>
                             <p class="text-gray-300 mb-6 text-sm">
                                 ${intern.description}
                             </p>
@@ -2877,8 +2547,9 @@
             safeRun(setupQuoteRotation, 'setupQuoteRotation');
             safeRun(setupMobileHeroCarousel, 'setupMobileHeroCarousel');
 
-            // Warm the catalog cache early so grid pages render without delay.
+            // Warm the catalog cache and populate dynamic home sections from DB.
             safeRun(getCatalog, 'getCatalog');
+            safeRun(buildHomeCatalogSections, 'buildHomeCatalogSections');
 
             window.addEventListener('scroll', scheduleCurrentRouteScrollSave, { passive: true });
             window.addEventListener('beforeunload', saveCurrentRouteScrollPosition);

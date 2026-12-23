@@ -594,7 +594,7 @@ contentOnly.post('/courses', async (req, res) => {
       `INSERT INTO courses (title, slug, category, description, image, duration_weeks, price_pkr, original_price_pkr, is_active)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
       [title.trim(), slugify(slug || title), category?.trim() || 'General', description || '', image || '',
-       toInt(duration_weeks), toInt(price_pkr), toInt(original_price_pkr), is_active === false ? false : true]
+       toInt(duration_weeks), toInt(price_pkr) ?? 0, toInt(original_price_pkr) ?? 0, is_active === false ? false : true]
     );
     res.json({ success: true, data: ins.rows[0] });
   } catch (err) {
@@ -611,8 +611,10 @@ contentOnly.put('/courses/:id', async (req, res) => {
     for (const f of fields) {
       if (req.body && Object.prototype.hasOwnProperty.call(req.body, f)) {
         if (f === 'title' && !String(req.body[f]).trim()) return res.status(400).json({ error: 'Title cannot be empty' });
-        if (['duration_weeks', 'price_pkr', 'original_price_pkr'].includes(f)) {
+        if (f === 'duration_weeks') {
           vals.push(toInt(req.body[f]));
+        } else if (f === 'price_pkr' || f === 'original_price_pkr') {
+          vals.push(toInt(req.body[f]) ?? 0);
         } else {
           vals.push(req.body[f]);
         }
