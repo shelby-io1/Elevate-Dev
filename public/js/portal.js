@@ -62,6 +62,7 @@ function hideLoading() {
 }
 
 function setPortalChromeVisible(visible) {
+  if (!$('ol-search') && !$('ol-result')) return;
   const header = $('main-header');
   const footer = document.querySelector('#content-wrapper > footer');
   if (header) header.classList.toggle('hidden', !visible);
