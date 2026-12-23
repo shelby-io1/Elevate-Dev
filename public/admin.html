@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=1">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=3">
+    <link rel="stylesheet" href="css/admin.css?v=4">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,10 +51,11 @@
                 <a href="index.html" class="brand-lockup text-2xl font-bold text-white shrink-0">
                     <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
                     <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev</span>
+                    <span class="admin-brand-badge">Admin</span>
                 </a>
 
                 <div id="admin-top-nav" class="hidden admin-desktop-nav items-center space-x-6 text-slate-100" role="tablist" aria-label="Admin navigation">
-                    <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+                    <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
                     <div class="relative admin-nav-dropdown-wrap">
@@ -101,7 +102,7 @@
 
             <!-- Mobile navigation drawer (matches main site) -->
             <div id="admin-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-1 text-slate-100 mobile-menu-panel">
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Overview</button>
+                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Dashboard</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="courses">Training Courses</button>
                 <div class="pt-2 mt-1 border-t border-slate-700/60">
@@ -162,34 +163,136 @@
 
             <!-- Dashboard -->
             <div id="admin-dashboard-view" class="hidden">
-                <!-- Overview -->
-                <section id="tab-overview" class="admin-panel active">
-                    <div id="overview-stats" class="stat-grid">
-                        <div class="stat-card">
-                            <p class="stat-label">Active Internships</p>
-                            <p class="stat-value" id="stat-tracks">-</p>
+                <!-- Dashboard -->
+                <section id="tab-overview" class="admin-panel active space-y-6">
+                    <!-- Top Action Strip -->
+                    <div class="dash-topbar">
+                        <div class="dash-live-pill">
+                            <span class="dash-live-dot"></span>
+                            <span>Neon Postgres &middot; Live</span>
                         </div>
-                        <div class="stat-card">
-                            <p class="stat-label">Active Courses</p>
-                            <p class="stat-value" id="stat-courses">-</p>
-                        </div>
-                        <div class="stat-card">
-                            <p class="stat-label">Total Interns</p>
-                            <p class="stat-value" id="stat-interns">-</p>
-                        </div>
-                        <div class="stat-card">
-                            <p class="stat-label">Pending Applications</p>
-                            <p class="stat-value" id="stat-pending">-</p>
+                        <div class="dash-quick-actions">
+                            <button type="button" id="dash-add-track" class="btn btn-primary">+ Add Internship</button>
+                            <button type="button" id="dash-add-course" class="btn btn-ghost">+ Add Course</button>
+                            <button type="button" id="dash-open-settings" class="btn btn-ghost">Site Settings</button>
+                            <button type="button" id="admin-refresh-btn" class="btn btn-ghost">Refresh</button>
                         </div>
                     </div>
-                    <div class="admin-hint mt-6">
-                        <h3 class="text-white font-semibold mb-2">Quick tips</h3>
-                        <ul class="list-disc list-inside space-y-1 text-sm text-slate-400">
-                            <li>Use <strong>Internship Tracks</strong> to add, edit, hide or delete internship cards shown on the Internships page.</li>
-                            <li>Use <strong>Training Courses</strong> for the Training Programs page cards.</li>
-                            <li>Deleting a track/course that is already in use hides it from the site instead of removing records.</li>
-                            <li>The public site loads this data live through <code class="text-cyan-300">/api/catalogs</code>, so no rebuild is needed.</li>
-                        </ul>
+
+                    <!-- KPI Cards -->
+                    <div id="overview-stats" class="dash-kpi-grid">
+                        <div class="dash-kpi-card accent-cyan">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Internship Courses</span>
+                                <span class="dash-kpi-tag">Catalog</span>
+                            </div>
+                            <p class="stat-value" id="stat-tracks">0</p>
+                            <p class="dash-kpi-sub" id="stat-tracks-sub">0 total configured</p>
+                        </div>
+                        <div class="dash-kpi-card accent-blue">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Training Courses</span>
+                                <span class="dash-kpi-tag">Catalog</span>
+                            </div>
+                            <p class="stat-value" id="stat-courses">0</p>
+                            <p class="dash-kpi-sub" id="stat-courses-sub">0 total configured</p>
+                        </div>
+                        <div class="dash-kpi-card accent-emerald">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Active Interns</span>
+                                <span class="dash-kpi-tag">Learners</span>
+                            </div>
+                            <p class="stat-value" id="stat-interns">0</p>
+                            <p class="dash-kpi-sub" id="stat-interns-sub">0 completed</p>
+                        </div>
+                        <div class="dash-kpi-card accent-amber">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Pending Applications</span>
+                                <span class="dash-kpi-tag">Queue</span>
+                            </div>
+                            <p class="stat-value" id="stat-pending">0</p>
+                            <p class="dash-kpi-sub" id="stat-pending-sub">0 total received</p>
+                        </div>
+                        <div class="dash-kpi-card accent-violet">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Registered Users</span>
+                                <span class="dash-kpi-tag">Growth</span>
+                            </div>
+                            <p class="stat-value" id="stat-users">0</p>
+                            <p class="dash-kpi-sub" id="stat-certs-sub">0 certificates issued</p>
+                        </div>
+                        <div class="dash-kpi-card accent-rose">
+                            <div class="dash-kpi-top">
+                                <span class="stat-label">Unread Inquiries</span>
+                                <span class="dash-kpi-tag">Inbox</span>
+                            </div>
+                            <p class="stat-value" id="stat-inbox">0</p>
+                            <p class="dash-kpi-sub" id="stat-inbox-sub">Contact &amp; chat</p>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="dash-charts-grid">
+                        <div class="dash-card dash-card-wide">
+                            <div class="dash-card-head">
+                                <div>
+                                    <h3 class="dash-card-title">7-Day Platform Activity</h3>
+                                    <p class="dash-card-sub">Daily user signups and program applications</p>
+                                </div>
+                                <div class="dash-legend">
+                                    <span><i class="dash-dot dot-cyan"></i>Signups</span>
+                                    <span><i class="dash-dot dot-emerald"></i>Applications</span>
+                                </div>
+                            </div>
+                            <div id="dash-trend-chart" class="dash-chart-box"></div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-head">
+                                <div>
+                                    <h3 class="dash-card-title">Applications Breakdown</h3>
+                                    <p class="dash-card-sub">Distribution by review status</p>
+                                </div>
+                            </div>
+                            <div id="dash-status-donut" class="dash-donut-wrap"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Insights Row -->
+                    <div class="dash-bottom-grid">
+                        <div class="dash-card">
+                            <div class="dash-card-head">
+                                <div>
+                                    <h3 class="dash-card-title">Catalog by Category</h3>
+                                    <p class="dash-card-sub">Active internships &amp; training courses</p>
+                                </div>
+                            </div>
+                            <div id="dash-category-bars" class="dash-bars-list"></div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-head">
+                                <div>
+                                    <h3 class="dash-card-title">Recent Applications</h3>
+                                    <p class="dash-card-sub">Latest submissions across all programs</p>
+                                </div>
+                            </div>
+                            <div id="dash-recent-apps" class="dash-feed"></div>
+                            <div class="dash-mini-metrics">
+                                <div class="dash-mini-item">
+                                    <span class="dash-mini-label">Revenue Collected</span>
+                                    <strong id="stat-revenue" class="dash-mini-val">PKR 0</strong>
+                                </div>
+                                <div class="dash-mini-item">
+                                    <span class="dash-mini-label">Offer Letters</span>
+                                    <strong id="stat-offers" class="dash-mini-val">0</strong>
+                                </div>
+                                <div class="dash-mini-item">
+                                    <span class="dash-mini-label">Certificates</span>
+                                    <strong id="stat-certs" class="dash-mini-val">0</strong>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -545,6 +648,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=3"></script>
+    <script src="js/admin.js?v=4"></script>
 </body>
 </html>

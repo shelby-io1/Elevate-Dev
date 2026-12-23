@@ -115,30 +115,88 @@ router.put('/profile', async (req, res) => {
   }
 });
 
-// --- Stats ---
+// --- Stats & Dashboard Analytics ---
 router.get('/stats', async (req, res) => {
   try {
-    const [interns, active, applications, pending, users, contact, messages, guests] = await Promise.all([
+    const [
+      interns,
+      active,
+      completed,
+      applications,
+      pending,
+      approved,
+      rejected,
+      users,
+      contact,
+      unreadContact,
+      messages,
+      guests,
+      certs,
+      offers,
+      revenue,
+      trend,
+      recentApps,
+    ] = await Promise.all([
       query('SELECT count(*)::int AS c FROM interns'),
       query("SELECT count(*)::int AS c FROM interns WHERE status = 'active'"),
+      query("SELECT count(*)::int AS c FROM interns WHERE status = 'completed'"),
       query('SELECT count(*)::int AS c FROM applications'),
       query("SELECT count(*)::int AS c FROM applications WHERE status = 'pending'"),
+      query("SELECT count(*)::int AS c FROM applications WHERE status = 'approved'"),
+      query("SELECT count(*)::int AS c FROM applications WHERE status = 'rejected'"),
       query("SELECT count(*)::int AS c FROM users WHERE role <> 'admin'"),
       query('SELECT count(*)::int AS c FROM contact_messages'),
+      query('SELECT count(*)::int AS c FROM contact_messages WHERE is_read = false'),
       query("SELECT count(*)::int AS c FROM messages WHERE is_read = false AND sender_user_id <> (SELECT id FROM users WHERE role = 'admin' LIMIT 1)"),
       query("SELECT count(*)::int AS c FROM guest_messages WHERE sender = 'guest' AND is_read = false"),
+      query("SELECT count(*)::int AS c FROM interns WHERE certificate_status IN ('issued','downloaded')"),
+      query("SELECT count(*)::int AS c FROM interns WHERE offer_letter_status IN ('issued','downloaded')"),
+      query("SELECT COALESCE(SUM(invoice_amount_pkr), 0)::int AS total FROM interns WHERE invoice_status = 'paid'"),
+      query(`
+        WITH days AS (
+          SELECT generate_series(current_date - interval '6 days', current_date, interval '1 day')::date AS day
+        )
+        SELECT
+          to_char(d.day, 'Mon DD') AS label,
+          (SELECT count(*)::int FROM users u WHERE u.created_at::date = d.day) AS signups,
+          (SELECT count(*)::int FROM applications a WHERE a.applied_at::date = d.day) AS apps
+        FROM days d
+        ORDER BY d.day ASC
+      `),
+      query(`
+        SELECT a.id, a.type, a.status, a.applied_at,
+               COALESCE(NULLIF(u.full_name, ''), au.email) AS applicant,
+               COALESCE(t.title, c.title, 'Program') AS program_title
+        FROM applications a
+        JOIN users u ON u.id = a.user_id
+        JOIN neon_auth.user au ON au.id = u.auth_id
+        LEFT JOIN internship_tracks t ON t.id = a.track_id
+        LEFT JOIN courses c ON c.id = a.course_id
+        ORDER BY a.applied_at DESC
+        LIMIT 6
+      `),
     ]);
+
     res.json({
       success: true,
       data: {
         interns: interns.rows[0].c,
         activeInterns: active.rows[0].c,
+        completedInterns: completed.rows[0].c,
         applications: applications.rows[0].c,
         pendingApplications: pending.rows[0].c,
+        approvedApplications: approved.rows[0].c,
+        rejectedApplications: rejected.rows[0].c,
         users: users.rows[0].c,
         contactMessages: contact.rows[0].c,
+        unreadContact: unreadContact.rows[0].c,
         unreadMessages: messages.rows[0].c,
         unreadGuestMessages: guests.rows[0].c,
+        certificatesIssued: certs.rows[0].c,
+        offerLettersIssued: offers.rows[0].c,
+        totalRevenuePkr: revenue.rows[0].total,
+        trend7d: trend.rows,
+        recentApplications: recentApps.rows,
       },
     });
   } catch (err) {

@@ -246,7 +246,162 @@
         }
     }
 
-    /* ---------- overview ---------- */
+    /* ---------- dashboard ---------- */
+    function renderTrendChart(days) {
+        const box = $('dash-trend-chart');
+        if (!box) return;
+        const rows = Array.isArray(days) && days.length ? days : [];
+        if (!rows.length) {
+            box.innerHTML = '<div class="dash-empty">No activity data yet.</div>';
+            return;
+        }
+        const W = 560, H = 200, padL = 32, padR = 16, padT = 16, padB = 28;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const maxVal = Math.max(4, ...rows.map((r) => Math.max(r.signups || 0, r.apps || 0)));
+
+        const xAt = (i) => padL + (rows.length === 1 ? plotW / 2 : (i / (rows.length - 1)) * plotW);
+        const yAt = (v) => padT + plotH - (v / maxVal) * plotH;
+
+        const makePath = (key) => rows.map((r, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(r[key] || 0).toFixed(1)}`).join(' ');
+        const makeArea = (key) => `${makePath(key)} L ${xAt(rows.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+        const gridLines = [0, 0.5, 1].map((f) => {
+            const y = padT + plotH * (1 - f);
+            const label = Math.round(maxVal * f);
+            return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(51,65,85,0.45)" stroke-dasharray="3 3" />` +
+                   `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#64748b" font-size="10" text-anchor="end">${label}</text>`;
+        }).join('');
+
+        const xLabels = rows.map((r, i) =>
+            `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" fill="#94a3b8" font-size="10" text-anchor="middle">${escapeHtml(r.label)}</text>`
+        ).join('');
+
+        const dots = (key, color) => rows.map((r, i) =>
+            `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(r[key] || 0).toFixed(1)}" r="3.5" fill="${color}" stroke="#0f172a" stroke-width="1.5"><title>${escapeHtml(r.label)}: ${r[key] || 0}</title></circle>`
+        ).join('');
+
+        box.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="7-day signups and applications trend">
+                <defs>
+                    <linearGradient id="gradCyan" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.32" />
+                        <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="gradEmerald" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#34d399" stop-opacity="0.28" />
+                        <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+                ${gridLines}
+                <path d="${makeArea('signups')}" fill="url(#gradCyan)" />
+                <path d="${makeArea('apps')}" fill="url(#gradEmerald)" />
+                <path d="${makePath('signups')}" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linejoin="round" />
+                <path d="${makePath('apps')}" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linejoin="round" />
+                ${dots('signups', '#22d3ee')}
+                ${dots('apps', '#34d399')}
+                ${xLabels}
+            </svg>
+        `;
+    }
+
+    function renderStatusDonut(d) {
+        const box = $('dash-status-donut');
+        if (!box) return;
+        const approved = d.approvedApplications || 0;
+        const pending = d.pendingApplications || 0;
+        const rejected = d.rejectedApplications || 0;
+        const total = approved + pending + rejected;
+        const r = 52;
+        const C = 2 * Math.PI * r;
+
+        let segs = '';
+        if (total > 0) {
+            let offset = 0;
+            [
+                { val: approved, color: '#34d399' },
+                { val: pending, color: '#fbbf24' },
+                { val: rejected, color: '#fb7185' },
+            ].forEach((s) => {
+                if (!s.val) return;
+                const len = (s.val / total) * C;
+                segs += `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+                offset += len;
+            });
+        }
+
+        box.innerHTML = `
+            <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Applications breakdown">
+                <circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(51,65,85,0.45)" stroke-width="14" />
+                ${segs}
+                <text x="70" y="67" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">${total}</text>
+                <text x="70" y="84" text-anchor="middle" fill="#94a3b8" font-size="10">TOTAL</text>
+            </svg>
+            <div class="dash-donut-legend">
+                <div class="dash-donut-row"><span><i class="dash-dot dot-emerald"></i>Approved</span><strong>${approved}</strong></div>
+                <div class="dash-donut-row"><span><i class="dash-dot dot-amber"></i>Pending</span><strong>${pending}</strong></div>
+                <div class="dash-donut-row"><span><i class="dash-dot dot-rose"></i>Rejected</span><strong>${rejected}</strong></div>
+            </div>
+        `;
+    }
+
+    function renderCategoryBars(tracks, courses) {
+        const box = $('dash-category-bars');
+        if (!box) return;
+        const counts = {};
+        (tracks || []).filter((t) => t.is_active !== false).forEach((t) => {
+            const cat = t.category || 'General';
+            counts[cat] = (counts[cat] || 0) + 1;
+        });
+        (courses || []).filter((c) => c.is_active !== false).forEach((c) => {
+            const cat = c.category || 'General';
+            counts[cat] = (counts[cat] || 0) + 1;
+        });
+        const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        if (!entries.length) {
+            box.innerHTML = '<div class="dash-empty">No active courses yet. Use "+ Add Internship" or "+ Add Course" above to publish your first program.</div>';
+            return;
+        }
+        const max = entries[0][1] || 1;
+        box.innerHTML = entries.map(([cat, count]) => {
+            const pct = Math.max(12, Math.round((count / max) * 100));
+            return `
+                <div class="dash-bar-row">
+                    <div class="dash-bar-meta">
+                        <span>${escapeHtml(cat)}</span>
+                        <strong>${count}</strong>
+                    </div>
+                    <div class="dash-bar-track">
+                        <div class="dash-bar-fill" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderRecentApplications(list) {
+        const box = $('dash-recent-apps');
+        if (!box) return;
+        const rows = Array.isArray(list) ? list : [];
+        if (!rows.length) {
+            box.innerHTML = '<div class="dash-empty">No applications submitted yet.</div>';
+            return;
+        }
+        box.innerHTML = rows.map((a) => {
+            const dt = a.applied_at ? new Date(a.applied_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+            const status = (a.status || 'pending').toLowerCase();
+            return `
+                <div class="dash-feed-item">
+                    <div class="min-w-0">
+                        <p class="dash-feed-name truncate">${escapeHtml(a.applicant || 'Applicant')}</p>
+                        <p class="dash-feed-meta truncate">${escapeHtml(a.program_title || 'Program')} &middot; ${escapeHtml(a.type || '')} ${dt ? '&middot; ' + dt : ''}</p>
+                    </div>
+                    <span class="dash-status-pill ${escapeHtml(status)}">${escapeHtml(status)}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
     async function loadDashboard() {
         try {
             const [stats, tracksBody, coursesBody, pagesBody] = await Promise.all([
@@ -256,13 +411,36 @@
                 api('/api/admin/pages').catch(() => ({ data: {} })),
             ]);
             const d = stats.data || {};
-            $('stat-tracks').textContent = (tracksBody.data || []).filter((t) => t.is_active !== false).length;
-            $('stat-courses').textContent = (coursesBody.data || []).filter((c) => c.is_active !== false).length;
-            $('stat-interns').textContent = d.activeInterns != null ? d.activeInterns : (d.interns || '-');
-            $('stat-pending').textContent = d.pendingApplications != null ? d.pendingApplications : '-';
             state.tracks = tracksBody.data || [];
             state.courses = coursesBody.data || [];
             state.pages = pagesBody.data || {};
+
+            const activeTracks = state.tracks.filter((t) => t.is_active !== false).length;
+            const activeCourses = state.courses.filter((c) => c.is_active !== false).length;
+            const unreadTotal = (d.unreadContact || 0) + (d.unreadMessages || 0) + (d.unreadGuestMessages || 0);
+
+            $('stat-tracks').textContent = activeTracks;
+            if ($('stat-tracks-sub')) $('stat-tracks-sub').textContent = `${state.tracks.length} total configured`;
+            $('stat-courses').textContent = activeCourses;
+            if ($('stat-courses-sub')) $('stat-courses-sub').textContent = `${state.courses.length} total configured`;
+            $('stat-interns').textContent = d.activeInterns != null ? d.activeInterns : 0;
+            if ($('stat-interns-sub')) $('stat-interns-sub').textContent = `${d.completedInterns || 0} completed`;
+            $('stat-pending').textContent = d.pendingApplications != null ? d.pendingApplications : 0;
+            if ($('stat-pending-sub')) $('stat-pending-sub').textContent = `${d.applications || 0} total received`;
+            if ($('stat-users')) $('stat-users').textContent = d.users != null ? d.users : 0;
+            if ($('stat-certs-sub')) $('stat-certs-sub').textContent = `${d.certificatesIssued || 0} certificates issued`;
+            if ($('stat-inbox')) $('stat-inbox').textContent = unreadTotal;
+            if ($('stat-inbox-sub')) $('stat-inbox-sub').textContent = `${d.contactMessages || 0} total contact msgs`;
+
+            if ($('stat-revenue')) $('stat-revenue').textContent = 'PKR ' + Number(d.totalRevenuePkr || 0).toLocaleString('en-US');
+            if ($('stat-offers')) $('stat-offers').textContent = d.offerLettersIssued || 0;
+            if ($('stat-certs')) $('stat-certs').textContent = d.certificatesIssued || 0;
+
+            renderTrendChart(d.trend7d || []);
+            renderStatusDonut(d);
+            renderCategoryBars(state.tracks, state.courses);
+            renderRecentApplications(d.recentApplications || []);
+
             renderTracks();
             renderCourses();
             populatePageForms();
@@ -479,8 +657,9 @@
                 );
                 return;
             }
-            if (e.target.closest('#tracks-add-btn')) { openModal('track', null); return; }
-            if (e.target.closest('#courses-add-btn')) { openModal('course', null); return; }
+            if (e.target.closest('#tracks-add-btn') || e.target.closest('#dash-add-track')) { openModal('track', null); return; }
+            if (e.target.closest('#courses-add-btn') || e.target.closest('#dash-add-course')) { openModal('course', null); return; }
+            if (e.target.closest('#dash-open-settings')) { activateSitePage('about'); return; }
             if (e.target.closest('#admin-modal-close') || e.target.closest('#admin-item-cancel')) { closeModal(); return; }
             if (e.target === $('admin-modal-overlay')) { closeModal(); return; }
             if (e.target.closest('#admin-refresh-btn')) { loadDashboard(); return; }
