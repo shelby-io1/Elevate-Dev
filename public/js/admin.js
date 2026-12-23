@@ -141,35 +141,109 @@
         });
     }
 
-    /* ---------- tabs ---------- */
+    /* ---------- tabs & site settings dropdown ---------- */
+    const PAGE_LABELS = {
+        about: 'About Us',
+        team: 'Our Team',
+        contact: 'Contact Us',
+        privacy: 'Privacy Policy',
+    };
+
+    function closeSettingsMenu() {
+        const menu = $('admin-settings-menu');
+        const trigger = $('admin-settings-trigger');
+        if (menu) menu.classList.add('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeMobileNav() {
+        const menu = $('admin-mobile-menu');
+        const btn = $('admin-mobile-toggle');
+        if (menu) {
+            menu.classList.add('hidden');
+            menu.classList.remove('is-open');
+        }
+        if (btn) {
+            btn.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function activateMainTab(name) {
+        document.querySelectorAll('.admin-tab').forEach((t) => {
+            const active = t.getAttribute('data-tab') === name;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        const settingsTrigger = $('admin-settings-trigger');
+        if (settingsTrigger) settingsTrigger.classList.toggle('active', name === 'pages');
+        document.querySelectorAll('.admin-panel').forEach((p) => {
+            p.classList.toggle('active', p.id === 'tab-' + name);
+        });
+    }
+
+    function activateSitePage(slug) {
+        activateMainTab('pages');
+        document.querySelectorAll('.admin-settings-item').forEach((item) => {
+            item.classList.toggle('active', item.getAttribute('data-page-tab') === slug);
+        });
+        document.querySelectorAll('.admin-subpanel').forEach((p) => {
+            p.classList.toggle('active', p.id === 'page-panel-' + slug);
+        });
+        const heading = $('site-settings-heading');
+        if (heading) heading.textContent = 'Site Settings — ' + (PAGE_LABELS[slug] || slug);
+        closeSettingsMenu();
+        closeMobileNav();
+    }
+
     function bindTabs() {
         document.querySelectorAll('.admin-tab').forEach((tab) => {
             tab.addEventListener('click', () => {
-                const name = tab.getAttribute('data-tab');
-                document.querySelectorAll('.admin-tab').forEach((t) => {
-                    const active = t === tab;
-                    t.classList.toggle('active', active);
-                    t.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-                document.querySelectorAll('.admin-panel').forEach((p) => {
-                    p.classList.toggle('active', p.id === 'tab-' + name);
-                });
+                activateMainTab(tab.getAttribute('data-tab'));
+                closeSettingsMenu();
+                closeMobileNav();
             });
         });
 
-        document.querySelectorAll('.admin-subtab').forEach((subtab) => {
-            subtab.addEventListener('click', () => {
-                const slug = subtab.getAttribute('data-page-tab');
-                document.querySelectorAll('.admin-subtab').forEach((t) => {
-                    const active = t === subtab;
-                    t.classList.toggle('active', active);
-                    t.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-                document.querySelectorAll('.admin-subpanel').forEach((p) => {
-                    p.classList.toggle('active', p.id === 'page-panel-' + slug);
-                });
+        const settingsTrigger = $('admin-settings-trigger');
+        const settingsMenu = $('admin-settings-menu');
+        if (settingsTrigger && settingsMenu) {
+            settingsTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeProfileMenu();
+                const isHidden = settingsMenu.classList.contains('hidden');
+                settingsMenu.classList.toggle('hidden', !isHidden);
+                settingsTrigger.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+            });
+            document.addEventListener('click', (e) => {
+                if (!settingsMenu.classList.contains('hidden') && !settingsMenu.contains(e.target) && !settingsTrigger.contains(e.target)) {
+                    closeSettingsMenu();
+                }
+            });
+        }
+
+        document.querySelectorAll('.admin-settings-item').forEach((item) => {
+            item.addEventListener('click', () => {
+                activateSitePage(item.getAttribute('data-page-tab'));
             });
         });
+
+        const mobileBtn = $('admin-mobile-toggle');
+        const mobileMenu = $('admin-mobile-menu');
+        if (mobileBtn && mobileMenu) {
+            mobileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = mobileMenu.classList.contains('is-open') && !mobileMenu.classList.contains('hidden');
+                if (isOpen) {
+                    closeMobileNav();
+                } else {
+                    mobileMenu.classList.remove('hidden');
+                    requestAnimationFrame(() => mobileMenu.classList.add('is-open'));
+                    mobileBtn.classList.add('is-open');
+                    mobileBtn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        }
     }
 
     /* ---------- overview ---------- */
@@ -424,6 +498,8 @@
                 if (!$('admin-modal-overlay').classList.contains('hidden')) closeModal();
                 if ($('admin-profile-overlay') && !$('admin-profile-overlay').classList.contains('hidden')) closeProfileModal();
                 closeProfileMenu();
+                closeSettingsMenu();
+                closeMobileNav();
             }
         });
     }
@@ -467,6 +543,7 @@
         if (trigger && menu) {
             trigger.addEventListener('click', (e) => {
                 e.stopPropagation();
+                closeSettingsMenu();
                 const isHidden = menu.classList.contains('hidden');
                 menu.classList.toggle('hidden', !isHidden);
                 trigger.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
