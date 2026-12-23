@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=1">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=7">
+    <link rel="stylesheet" href="css/admin.css?v=8">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,6 +76,7 @@
                     <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
+                    <button type="button" class="admin-tab admin-nav-link" data-tab="users" role="tab" aria-selected="false">Users</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="verifications" role="tab" aria-selected="false">Verifications</button>
                     <button type="button" class="admin-tab admin-nav-link inline-flex items-center gap-1.5" data-tab="chat" role="tab" aria-selected="false"><span>Chat</span><span id="nav-chat-unread" class="chat-nav-badge hidden">0</span></button>
                     <div class="relative admin-nav-dropdown-wrap">
@@ -84,7 +85,8 @@
                             <span class="text-xs opacity-75">&#9662;</span>
                         </button>
                         <div id="admin-settings-menu" class="admin-nav-dropdown hidden" role="menu">
-                            <button type="button" class="admin-dropdown-item admin-settings-item active" data-page-tab="about" role="menuitem">About Us</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item active" data-page-tab="home" role="menuitem">Home Page</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="about" role="menuitem">About Us</button>
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="team" role="menuitem">Our Team</button>
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="contact" role="menuitem">Contact Us</button>
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="privacy" role="menuitem">Privacy Policy</button>
@@ -135,10 +137,12 @@
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Dashboard</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="courses">Training Courses</button>
+                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="users">Users</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="verifications">Verifications</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="chat">Chat</button>
                 <div class="pt-2 mt-1 border-t border-slate-700/60">
                     <p class="text-xs uppercase tracking-wider text-slate-400 mb-1">Site Settings</p>
+                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="home">Home Page</button>
                     <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="about">About Us</button>
                     <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="team">Our Team</button>
                     <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="contact">Contact Us</button>
@@ -376,6 +380,76 @@
                     </div>
                 </section>
 
+                <!-- Users Management -->
+                <section id="tab-users" class="admin-panel space-y-5">
+                    <div class="admin-panel-head">
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Users</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">View all registered users, manage roles, enable or disable accounts, and export directory.</p>
+                        </div>
+                        <button type="button" id="users-export-btn" class="btn btn-ghost">Export CSV</button>
+                    </div>
+
+                    <div class="verif-stats-grid">
+                        <div class="dash-kpi-card accent-cyan">
+                            <span class="stat-label">Total Users</span>
+                            <p class="stat-value" id="users-stat-total">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-blue">
+                            <span class="stat-label">Students</span>
+                            <p class="stat-value" id="users-stat-students">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-emerald">
+                            <span class="stat-label">Mentors</span>
+                            <p class="stat-value" id="users-stat-mentors">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-violet">
+                            <span class="stat-label">Admins</span>
+                            <p class="stat-value" id="users-stat-admins">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-rose">
+                            <span class="stat-label">Disabled</span>
+                            <p class="stat-value" id="users-stat-disabled">0</p>
+                        </div>
+                    </div>
+
+                    <div class="verif-toolbar">
+                        <input type="search" id="users-search" class="admin-input verif-search-input" placeholder="Search by name, email, phone, or city...">
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <div class="verif-filter-pills" role="group" aria-label="Filter by role">
+                                <button type="button" class="verif-filter-btn active" data-user-role="">All Roles</button>
+                                <button type="button" class="verif-filter-btn" data-user-role="student">Students</button>
+                                <button type="button" class="verif-filter-btn" data-user-role="mentor">Mentors</button>
+                                <button type="button" class="verif-filter-btn" data-user-role="admin">Admins</button>
+                            </div>
+                            <select id="users-status-filter" class="admin-input py-2 text-xs" style="width:auto;min-width:120px;">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="disabled">Disabled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Contact &amp; Location</th>
+                                    <th>Role</th>
+                                    <th>Activity</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                    <th class="admin-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody">
+                                <tr><td colspan="7" class="admin-empty">Loading users...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <!-- Verifications / Certificates -->
                 <section id="tab-verifications" class="admin-panel space-y-5">
                     <div class="admin-panel-head">
@@ -510,13 +584,119 @@
                 <section id="tab-pages" class="admin-panel">
                     <div class="admin-panel-head">
                         <div>
-                            <h2 id="site-settings-heading" class="text-lg font-bold text-white">Site Settings — About Us</h2>
+                            <h2 id="site-settings-heading" class="text-lg font-bold text-white">Site Settings — Home Page</h2>
                             <p class="text-xs text-slate-400 mt-0.5">Changes save to the database and reflect live on the public site.</p>
                         </div>
                     </div>
 
+                    <!-- Home Page Sub-panel (Outcomes, Perspective, Testimonials, FAQs) -->
+                    <div id="page-panel-home" class="admin-subpanel active">
+                        <div class="admin-page-card space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="verif-filter-pills" role="tablist" aria-label="Home page sections">
+                                    <button type="button" class="verif-filter-btn home-sec-tab active" data-home-sec="outcomes">Outcomes</button>
+                                    <button type="button" class="verif-filter-btn home-sec-tab" data-home-sec="perspective">Perspective</button>
+                                    <button type="button" class="verif-filter-btn home-sec-tab" data-home-sec="testimonials">Testimonials</button>
+                                    <button type="button" class="verif-filter-btn home-sec-tab" data-home-sec="faqs">FAQs</button>
+                                </div>
+                                <button type="button" id="home-page-save-btn" class="btn btn-primary">Save Home Page</button>
+                            </div>
+
+                            <!-- 1. Outcomes -->
+                            <div id="home-sec-outcomes" class="home-sec-panel active space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="admin-label" for="home-out-heading">Outcomes Heading</label>
+                                        <input type="text" id="home-out-heading" class="admin-input">
+                                    </div>
+                                    <div>
+                                        <label class="admin-label" for="home-out-subtitle">Outcomes Subtitle</label>
+                                        <input type="text" id="home-out-subtitle" class="admin-input">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="admin-label mb-0">Outcome Metrics</label>
+                                        <button type="button" id="home-add-metric" class="admin-action-btn">+ Add Metric</button>
+                                    </div>
+                                    <div id="home-metrics-list" class="space-y-2"></div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="admin-label mb-0">Outcome Proof Cards</label>
+                                        <button type="button" id="home-add-proof" class="admin-action-btn">+ Add Card</button>
+                                    </div>
+                                    <div id="home-proofs-list" class="space-y-2.5"></div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Perspective -->
+                            <div id="home-sec-perspective" class="home-sec-panel space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="admin-label" for="home-persp-heading">Perspective Heading</label>
+                                        <input type="text" id="home-persp-heading" class="admin-input">
+                                    </div>
+                                    <div>
+                                        <label class="admin-label" for="home-persp-subtitle">Perspective Subtitle</label>
+                                        <input type="text" id="home-persp-subtitle" class="admin-input">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="admin-label mb-0">Rotating Industry Quotes</label>
+                                        <button type="button" id="home-add-quote" class="admin-action-btn">+ Add Quote</button>
+                                    </div>
+                                    <div id="home-quotes-list" class="space-y-2.5"></div>
+                                </div>
+                            </div>
+
+                            <!-- 3. Testimonials -->
+                            <div id="home-sec-testimonials" class="home-sec-panel space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="admin-label" for="home-test-heading">Testimonials Heading</label>
+                                        <input type="text" id="home-test-heading" class="admin-input">
+                                    </div>
+                                    <div>
+                                        <label class="admin-label" for="home-test-subtitle">Testimonials Subtitle</label>
+                                        <input type="text" id="home-test-subtitle" class="admin-input">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="admin-label mb-0">Learner Testimonials</label>
+                                        <button type="button" id="home-add-testimonial" class="admin-action-btn">+ Add Testimonial</button>
+                                    </div>
+                                    <div id="home-testimonials-list" class="space-y-2.5"></div>
+                                </div>
+                            </div>
+
+                            <!-- 4. FAQs -->
+                            <div id="home-sec-faqs" class="home-sec-panel space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="admin-label" for="home-faq-heading">FAQs Heading</label>
+                                        <input type="text" id="home-faq-heading" class="admin-input">
+                                    </div>
+                                    <div>
+                                        <label class="admin-label" for="home-faq-subtitle">FAQs Subtitle</label>
+                                        <input type="text" id="home-faq-subtitle" class="admin-input">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="admin-label mb-0">FAQ Items</label>
+                                        <button type="button" id="home-add-faq" class="admin-action-btn">+ Add FAQ</button>
+                                    </div>
+                                    <div id="home-faqs-list" class="space-y-2.5"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- About Us Sub-panel -->
-                    <div id="page-panel-about" class="admin-subpanel active">
+                    <div id="page-panel-about" class="admin-subpanel">
                         <form id="page-form-about" class="admin-page-card space-y-4" data-page-slug="about">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
@@ -882,6 +1062,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=10"></script>
+    <script src="js/admin.js?v=11"></script>
 </body>
 </html>

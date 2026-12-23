@@ -15,6 +15,9 @@
         verifications: [],
         verifFilter: { search: '', status: '' },
         editingCertId: null,
+        users: [],
+        userFilter: { search: '', role: '', status: '' },
+        homeDraft: null,
         chat: {
             guests: [],
             interns: [],
@@ -165,6 +168,7 @@
 
     /* ---------- tabs & site settings dropdown ---------- */
     const PAGE_LABELS = {
+        home: 'Home Page',
         about: 'About Us',
         team: 'Our Team',
         contact: 'Contact Us',
@@ -452,18 +456,20 @@
 
     async function loadDashboard() {
         try {
-            const [stats, tracksBody, coursesBody, pagesBody, verifBody] = await Promise.all([
+            const [stats, tracksBody, coursesBody, pagesBody, verifBody, usersBody] = await Promise.all([
                 api('/api/admin/stats'),
                 api('/api/admin/tracks'),
                 api('/api/admin/courses'),
                 api('/api/admin/pages').catch(() => ({ data: {} })),
                 api('/api/admin/verifications').catch(() => ({ data: [], summary: {} })),
+                api('/api/admin/users').catch(() => ({ data: [], summary: {} })),
             ]);
             const d = stats.data || {};
             state.tracks = tracksBody.data || [];
             state.courses = coursesBody.data || [];
             state.pages = pagesBody.data || {};
             state.verifications = verifBody.data || [];
+            state.users = usersBody.data || [];
 
             const activeTracks = state.tracks.filter((t) => t.is_active !== false).length;
             const activeCourses = state.courses.filter((c) => c.is_active !== false).length;
@@ -494,7 +500,9 @@
             renderTracks();
             renderCourses();
             populatePageForms();
+            populateHomeEditor();
             renderVerifications(verifBody.summary);
+            renderUsers(usersBody.summary);
             loadChatThreads();
         } catch (err) {
             toast('Failed to load dashboard: ' + err.message, true);
@@ -711,7 +719,7 @@
             }
             if (e.target.closest('#tracks-add-btn') || e.target.closest('#dash-add-track')) { openModal('track', null); return; }
             if (e.target.closest('#courses-add-btn') || e.target.closest('#dash-add-course')) { openModal('course', null); return; }
-            if (e.target.closest('#dash-open-settings')) { activateSitePage('about'); return; }
+            if (e.target.closest('#dash-open-settings')) { activateSitePage('home'); return; }
             if (e.target.closest('#admin-modal-close') || e.target.closest('#admin-item-cancel')) { closeModal(); return; }
             if (e.target === $('admin-modal-overlay')) { closeModal(); return; }
             if (e.target.closest('#admin-refresh-btn')) { loadDashboard(); return; }
@@ -963,6 +971,336 @@
                 } catch (err) {
                     toast(err.message, true);
                 }
+            }
+        });
+    }
+
+    /* ---------- home page site settings editor ---------- */
+    function getHomeDraft() {
+        if (!state.homeDraft) {
+            const h = state.pages.home || {};
+            state.homeDraft = {
+                outcomes: {
+                    heading: h.outcomes?.heading || '',
+                    subtitle: h.outcomes?.subtitle || '',
+                    metrics: Array.isArray(h.outcomes?.metrics) ? h.outcomes.metrics.map((m) => ({ ...m })) : [],
+                    proofs: Array.isArray(h.outcomes?.proofs) ? h.outcomes.proofs.map((p) => ({ ...p })) : [],
+                },
+                perspective: {
+                    heading: h.perspective?.heading || '',
+                    subtitle: h.perspective?.subtitle || '',
+                    quotes: Array.isArray(h.perspective?.quotes) ? h.perspective.quotes.map((q) => ({ ...q })) : [],
+                },
+                testimonials: {
+                    heading: h.testimonials?.heading || '',
+                    subtitle: h.testimonials?.subtitle || '',
+                    items: Array.isArray(h.testimonials?.items) ? h.testimonials.items.map((t) => ({ ...t })) : [],
+                },
+                faqs: {
+                    heading: h.faqs?.heading || '',
+                    subtitle: h.faqs?.subtitle || '',
+                    items: Array.isArray(h.faqs?.items) ? h.faqs.items.map((f) => ({ ...f })) : [],
+                },
+            };
+        }
+        return state.homeDraft;
+    }
+
+    function populateHomeEditor() {
+        state.homeDraft = null;
+        const d = getHomeDraft();
+        if ($('home-out-heading')) $('home-out-heading').value = d.outcomes.heading;
+        if ($('home-out-subtitle')) $('home-out-subtitle').value = d.outcomes.subtitle;
+        if ($('home-persp-heading')) $('home-persp-heading').value = d.perspective.heading;
+        if ($('home-persp-subtitle')) $('home-persp-subtitle').value = d.perspective.subtitle;
+        if ($('home-test-heading')) $('home-test-heading').value = d.testimonials.heading;
+        if ($('home-test-subtitle')) $('home-test-subtitle').value = d.testimonials.subtitle;
+        if ($('home-faq-heading')) $('home-faq-heading').value = d.faqs.heading;
+        if ($('home-faq-subtitle')) $('home-faq-subtitle').value = d.faqs.subtitle;
+        renderHomeLists();
+    }
+
+    function renderHomeLists() {
+        const d = getHomeDraft();
+
+        const metricsEl = $('home-metrics-list');
+        if (metricsEl) {
+            metricsEl.innerHTML = d.outcomes.metrics.map((m, i) => `
+                <div class="home-edit-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <input type="text" class="admin-input sm:col-span-4 py-2 text-xs" data-home-arr="metrics" data-idx="${i}" data-field="value" value="${escapeHtml(m.value)}" placeholder="e.g. 3+ Live">
+                    <input type="text" class="admin-input sm:col-span-6 py-2 text-xs" data-home-arr="metrics" data-idx="${i}" data-field="label" value="${escapeHtml(m.label)}" placeholder="Label">
+                    <button type="button" class="admin-action-btn danger sm:col-span-2" data-home-rem="metrics" data-idx="${i}">Remove</button>
+                </div>
+            `).join('') || '<div class="dash-empty">No metrics yet.</div>';
+        }
+
+        const proofsEl = $('home-proofs-list');
+        if (proofsEl) {
+            proofsEl.innerHTML = d.outcomes.proofs.map((p, i) => `
+                <div class="home-edit-row space-y-2">
+                    <div class="flex gap-2 items-center">
+                        <input type="text" class="admin-input py-2 text-xs flex-1" data-home-arr="proofs" data-idx="${i}" data-field="title" value="${escapeHtml(p.title)}" placeholder="Card title">
+                        <button type="button" class="admin-action-btn danger" data-home-rem="proofs" data-idx="${i}">Remove</button>
+                    </div>
+                    <textarea class="admin-input py-2 text-xs" rows="2" data-home-arr="proofs" data-idx="${i}" data-field="description" placeholder="Description">${escapeHtml(p.description)}</textarea>
+                </div>
+            `).join('') || '<div class="dash-empty">No outcome cards yet.</div>';
+        }
+
+        const quotesEl = $('home-quotes-list');
+        if (quotesEl) {
+            quotesEl.innerHTML = d.perspective.quotes.map((q, i) => `
+                <div class="home-edit-row space-y-2">
+                    <div class="flex gap-2 items-center">
+                        <input type="text" class="admin-input py-2 text-xs flex-1" data-home-arr="quotes" data-idx="${i}" data-field="author" value="${escapeHtml(q.author)}" placeholder="Author name">
+                        <input type="text" class="admin-input py-2 text-xs flex-1" data-home-arr="quotes" data-idx="${i}" data-field="role" value="${escapeHtml(q.role)}" placeholder="Role / Company">
+                        <button type="button" class="admin-action-btn danger" data-home-rem="quotes" data-idx="${i}">Remove</button>
+                    </div>
+                    <textarea class="admin-input py-2 text-xs" rows="2" data-home-arr="quotes" data-idx="${i}" data-field="text" placeholder="Quote text">${escapeHtml(q.text)}</textarea>
+                </div>
+            `).join('') || '<div class="dash-empty">No quotes yet.</div>';
+        }
+
+        const testEl = $('home-testimonials-list');
+        if (testEl) {
+            testEl.innerHTML = d.testimonials.items.map((t, i) => `
+                <div class="home-edit-row space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <input type="text" class="admin-input sm:col-span-3 py-2 text-xs" data-home-arr="testimonials" data-idx="${i}" data-field="name" value="${escapeHtml(t.name)}" placeholder="Name">
+                        <input type="text" class="admin-input sm:col-span-4 py-2 text-xs" data-home-arr="testimonials" data-idx="${i}" data-field="role" value="${escapeHtml(t.role)}" placeholder="Track / Cohort">
+                        <input type="text" class="admin-input sm:col-span-3 py-2 text-xs" data-home-arr="testimonials" data-idx="${i}" data-field="location" value="${escapeHtml(t.location)}" placeholder="City, Country">
+                        <button type="button" class="admin-action-btn danger sm:col-span-2" data-home-rem="testimonials" data-idx="${i}">Remove</button>
+                    </div>
+                    <textarea class="admin-input py-2 text-xs" rows="2" data-home-arr="testimonials" data-idx="${i}" data-field="quote" placeholder="Testimonial quote">${escapeHtml(t.quote)}</textarea>
+                </div>
+            `).join('') || '<div class="dash-empty">No testimonials yet.</div>';
+        }
+
+        const faqEl = $('home-faqs-list');
+        if (faqEl) {
+            faqEl.innerHTML = d.faqs.items.map((f, i) => `
+                <div class="home-edit-row space-y-2">
+                    <div class="flex gap-2 items-center">
+                        <input type="text" class="admin-input py-2 text-xs flex-1" data-home-arr="faqs" data-idx="${i}" data-field="question" value="${escapeHtml(f.question)}" placeholder="Question">
+                        <button type="button" class="admin-action-btn danger" data-home-rem="faqs" data-idx="${i}">Remove</button>
+                    </div>
+                    <textarea class="admin-input py-2 text-xs" rows="2" data-home-arr="faqs" data-idx="${i}" data-field="answer" placeholder="Answer">${escapeHtml(f.answer)}</textarea>
+                </div>
+            `).join('') || '<div class="dash-empty">No FAQs yet.</div>';
+        }
+    }
+
+    function bindHomeEditorUi() {
+        document.querySelectorAll('.home-sec-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const sec = btn.getAttribute('data-home-sec');
+                document.querySelectorAll('.home-sec-tab').forEach((b) => b.classList.toggle('active', b === btn));
+                document.querySelectorAll('.home-sec-panel').forEach((p) => p.classList.toggle('active', p.id === 'home-sec-' + sec));
+            });
+        });
+
+        const getArr = (name) => {
+            const d = getHomeDraft();
+            if (name === 'metrics') return d.outcomes.metrics;
+            if (name === 'proofs') return d.outcomes.proofs;
+            if (name === 'quotes') return d.perspective.quotes;
+            if (name === 'testimonials') return d.testimonials.items;
+            if (name === 'faqs') return d.faqs.items;
+            return null;
+        };
+
+        document.addEventListener('input', (e) => {
+            const el = e.target.closest('[data-home-arr]');
+            if (!el) return;
+            const arr = getArr(el.getAttribute('data-home-arr'));
+            const idx = Number(el.getAttribute('data-idx'));
+            const field = el.getAttribute('data-field');
+            if (arr && arr[idx]) arr[idx][field] = el.value;
+        });
+
+        document.addEventListener('click', (e) => {
+            const rem = e.target.closest('[data-home-rem]');
+            if (rem) {
+                const arr = getArr(rem.getAttribute('data-home-rem'));
+                const idx = Number(rem.getAttribute('data-idx'));
+                if (arr) {
+                    arr.splice(idx, 1);
+                    renderHomeLists();
+                }
+                return;
+            }
+            if (e.target.closest('#home-add-metric')) { getHomeDraft().outcomes.metrics.push({ value: '', label: '' }); renderHomeLists(); return; }
+            if (e.target.closest('#home-add-proof')) { getHomeDraft().outcomes.proofs.push({ title: '', description: '' }); renderHomeLists(); return; }
+            if (e.target.closest('#home-add-quote')) { getHomeDraft().perspective.quotes.push({ text: '', author: '', role: '' }); renderHomeLists(); return; }
+            if (e.target.closest('#home-add-testimonial')) { getHomeDraft().testimonials.items.push({ name: '', role: '', location: '', quote: '' }); renderHomeLists(); return; }
+            if (e.target.closest('#home-add-faq')) { getHomeDraft().faqs.items.push({ question: '', answer: '' }); renderHomeLists(); return; }
+        });
+
+        if ($('home-page-save-btn')) {
+            $('home-page-save-btn').addEventListener('click', async () => {
+                const btn = $('home-page-save-btn');
+                const d = getHomeDraft();
+                d.outcomes.heading = $('home-out-heading')?.value.trim() || '';
+                d.outcomes.subtitle = $('home-out-subtitle')?.value.trim() || '';
+                d.perspective.heading = $('home-persp-heading')?.value.trim() || '';
+                d.perspective.subtitle = $('home-persp-subtitle')?.value.trim() || '';
+                d.testimonials.heading = $('home-test-heading')?.value.trim() || '';
+                d.testimonials.subtitle = $('home-test-subtitle')?.value.trim() || '';
+                d.faqs.heading = $('home-faq-heading')?.value.trim() || '';
+                d.faqs.subtitle = $('home-faq-subtitle')?.value.trim() || '';
+
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    const res = await api('/api/admin/pages/home', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(d),
+                    });
+                    state.pages.home = res.data || d;
+                    toast('Home page updated successfully');
+                } catch (err) {
+                    toast('Failed to save Home page: ' + err.message, true);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Home Page';
+                }
+            });
+        }
+    }
+
+    /* ---------- users management ---------- */
+    async function refreshUsers() {
+        try {
+            const qs = new URLSearchParams();
+            if (state.userFilter.search) qs.set('search', state.userFilter.search);
+            if (state.userFilter.role) qs.set('role', state.userFilter.role);
+            if (state.userFilter.status) qs.set('status', state.userFilter.status);
+            const path = '/api/admin/users' + (qs.toString() ? '?' + qs.toString() : '');
+            const res = await api(path);
+            state.users = res.data || [];
+            renderUsers(res.summary);
+        } catch (err) {
+            toast('Failed to load users: ' + err.message, true);
+        }
+    }
+
+    function renderUsers(summary) {
+        if (summary) {
+            if ($('users-stat-total')) $('users-stat-total').textContent = summary.total ?? 0;
+            if ($('users-stat-students')) $('users-stat-students').textContent = summary.students ?? 0;
+            if ($('users-stat-mentors')) $('users-stat-mentors').textContent = summary.mentors ?? 0;
+            if ($('users-stat-admins')) $('users-stat-admins').textContent = summary.admins ?? 0;
+            if ($('users-stat-disabled')) $('users-stat-disabled').textContent = summary.disabled ?? 0;
+        }
+        const tbody = $('users-tbody');
+        if (!tbody) return;
+        if (!state.users.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="admin-empty">No users match the current filters.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = state.users.map((u) => {
+            const name = u.full_name || u.email?.split('@')[0] || 'User';
+            const init = name.trim().charAt(0).toUpperCase() || 'U';
+            const loc = [u.city, u.country].filter(Boolean).join(', ');
+            const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+            const isSelf = state.user && u.id === state.user.id;
+            const isDisabled = u.status === 'disabled';
+            const badge = isDisabled ? '<span class="badge badge-revoked">Disabled</span>' : '<span class="badge badge-active">Active</span>';
+            const internMeta = u.student_id ? '<div class="text-xs text-cyan-300 font-mono">' + escapeHtml(u.student_id) + '</div>' : '';
+            const toggleBtn = isSelf
+                ? '<span class="text-xs text-slate-500">Current Admin</span>'
+                : '<button type="button" class="admin-action-btn ' + (isDisabled ? '' : 'danger') + '" data-user-status-id="' + escapeHtml(u.id) + '" data-user-next="' + (isDisabled ? 'active' : 'disabled') + '">' + (isDisabled ? 'Enable' : 'Disable') + '</button>';
+            return '<tr>' +
+                '<td><div class="admin-title-wrap"><span class="chat-thread-avatar ' + (u.role === 'admin' ? 'intern' : '') + '">' + escapeHtml(init) + '</span><div class="min-w-0"><div class="font-semibold text-white truncate">' + escapeHtml(name) + '</div><div class="text-xs text-slate-400 truncate">' + escapeHtml(u.email || '') + '</div></div></div></td>' +
+                '<td><div class="text-slate-200 text-xs">' + escapeHtml(u.phone || '—') + '</div><div class="text-xs text-slate-400">' + escapeHtml(loc || '—') + '</div></td>' +
+                '<td><select class="user-role-select" data-user-role-id="' + escapeHtml(u.id) + '"' + (isSelf ? ' disabled' : '') + '>' +
+                    '<option value="student"' + (u.role === 'student' ? ' selected' : '') + '>Student</option>' +
+                    '<option value="mentor"' + (u.role === 'mentor' ? ' selected' : '') + '>Mentor</option>' +
+                    '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option>' +
+                '</select></td>' +
+                '<td><div class="text-xs text-slate-300">' + (u.applications_count || 0) + ' app(s)</div>' + internMeta + '</td>' +
+                '<td class="text-slate-300 text-xs">' + escapeHtml(joined) + '</td>' +
+                '<td>' + badge + '</td>' +
+                '<td class="admin-col-actions">' + toggleBtn + '</td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    function bindUsersUi() {
+        let timer = null;
+        if ($('users-search')) {
+            $('users-search').addEventListener('input', (e) => {
+                state.userFilter.search = e.target.value.trim();
+                clearTimeout(timer);
+                timer = setTimeout(refreshUsers, 220);
+            });
+        }
+        document.querySelectorAll('[data-user-role]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.userFilter.role = btn.getAttribute('data-user-role') || '';
+                document.querySelectorAll('[data-user-role]').forEach((b) => b.classList.toggle('active', b === btn));
+                refreshUsers();
+            });
+        });
+        if ($('users-status-filter')) {
+            $('users-status-filter').addEventListener('change', (e) => {
+                state.userFilter.status = e.target.value;
+                refreshUsers();
+            });
+        }
+        if ($('users-export-btn')) {
+            $('users-export-btn').addEventListener('click', () => {
+                if (!state.users.length) { toast('No users to export', true); return; }
+                const headers = ['Name', 'Email', 'Role', 'Status', 'Phone', 'City', 'Country', 'Applications', 'Student ID', 'Joined'];
+                const csv = [headers.join(',')].concat(state.users.map((u) =>
+                    [u.full_name, u.email, u.role, u.status, u.phone, u.city, u.country, u.applications_count, u.student_id, u.created_at]
+                        .map((v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')
+                )).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'elevatedev-users.csv';
+                a.click();
+                URL.revokeObjectURL(a.href);
+                toast('Exported ' + state.users.length + ' users');
+            });
+        }
+
+        document.addEventListener('change', async (e) => {
+            const sel = e.target.closest('[data-user-role-id]');
+            if (!sel) return;
+            const id = sel.getAttribute('data-user-role-id');
+            const role = sel.value;
+            try {
+                const res = await api('/api/admin/users/' + id + '/role', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role }),
+                });
+                toast(res.message || 'Role updated');
+                await refreshUsers();
+            } catch (err) {
+                toast(err.message, true);
+                await refreshUsers();
+            }
+        });
+
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-user-status-id]');
+            if (!btn) return;
+            const id = btn.getAttribute('data-user-status-id');
+            const next = btn.getAttribute('data-user-next');
+            try {
+                const res = await api('/api/admin/users/' + id + '/status', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: next }),
+                });
+                toast(res.message || 'Status updated');
+                await refreshUsers();
+            } catch (err) {
+                toast(err.message, true);
             }
         });
     }
@@ -1286,6 +1624,8 @@
         bindLoginForm();
         bindActions();
         bindPageForms();
+        bindHomeEditorUi();
+        bindUsersUi();
         bindProfileUi();
         bindVerificationsUi();
         bindChatUi();

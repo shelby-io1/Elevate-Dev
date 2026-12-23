@@ -208,13 +208,53 @@ router.get('/stats', async (req, res) => {
 // --- Users ---
 router.get('/users', async (req, res) => {
   try {
-    const search = `%${(req.query.search || '').trim()}%`;
-    const r = await query(
-      `SELECT id, auth_id, full_name, role, phone, country, city, status, created_at
-       FROM users WHERE full_name ILIKE $1 OR auth_id::text LIKE $1 ORDER BY created_at DESC LIMIT 200`,
-      [search]
-    );
-    res.json({ success: true, data: r.rows });
+    const search = (req.query.search || '').trim();
+    const role = (req.query.role || '').trim().toLowerCase();
+    const status = (req.query.status || '').trim().toLowerCase();
+    const params = [];
+    const where = [];
+    if (search) {
+      params.push(`%${search}%`);
+      const p = `$${params.length}`;
+      where.push(`(u.full_name ILIKE ${p} OR au.email ILIKE ${p} OR COALESCE(u.phone,'') ILIKE ${p} OR COALESCE(u.city,'') ILIKE ${p} OR COALESCE(u.country,'') ILIKE ${p})`);
+    }
+    if (['student', 'mentor', 'admin'].includes(role)) {
+      params.push(role);
+      where.push(`u.role = $${params.length}`);
+    }
+    if (['active', 'disabled'].includes(status)) {
+      params.push(status);
+      where.push(`u.status = $${params.length}`);
+    }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+
+    const [listRes, summaryRes] = await Promise.all([
+      query(
+        `SELECT
+           u.id, u.auth_id, COALESCE(NULLIF(u.full_name, ''), au.name, '') AS full_name,
+           au.email, u.role, u.phone, u.country, u.city, u.status, u.created_at,
+           i.student_id, i.status AS intern_status,
+           (SELECT count(*)::int FROM applications a WHERE a.user_id = u.id) AS applications_count
+         FROM users u
+         JOIN neon_auth.user au ON au.id = u.auth_id
+         LEFT JOIN interns i ON i.user_id = u.id
+         ${whereSql}
+         ORDER BY u.created_at DESC
+         LIMIT 500`,
+        params
+      ),
+      query(`
+        SELECT
+          count(*)::int AS total,
+          count(*) FILTER (WHERE role = 'student')::int AS students,
+          count(*) FILTER (WHERE role = 'mentor')::int AS mentors,
+          count(*) FILTER (WHERE role = 'admin')::int AS admins,
+          count(*) FILTER (WHERE status = 'active')::int AS active,
+          count(*) FILTER (WHERE status = 'disabled')::int AS disabled
+        FROM users
+      `),
+    ]);
+    res.json({ success: true, data: listRes.rows, summary: summaryRes.rows[0] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -224,8 +264,25 @@ router.patch('/users/:id/role', async (req, res) => {
   try {
     const { role } = req.body || {};
     if (!['student', 'mentor', 'admin'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+    if (req.params.id === req.user.id && role !== 'admin') {
+      return res.status(400).json({ error: 'You cannot demote your own admin account' });
+    }
     await query('UPDATE users SET role = $1, updated_at = now() WHERE id = $2', [role, req.params.id]);
-    res.json({ success: true });
+    res.json({ success: true, message: `User role updated to ${role}` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/users/:id/status', async (req, res) => {
+  try {
+    const { status } = req.body || {};
+    if (!['active', 'disabled'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+    if (req.params.id === req.user.id && status === 'disabled') {
+      return res.status(400).json({ error: 'You cannot disable your own admin account' });
+    }
+    await query('UPDATE users SET status = $1, updated_at = now() WHERE id = $2', [status, req.params.id]);
+    res.json({ success: true, message: `User account ${status}` });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

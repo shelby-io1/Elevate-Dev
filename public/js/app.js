@@ -2380,7 +2380,7 @@
 
         // --- NEW: Inspirational Quote Rotation Logic ---
         function setupQuoteRotation() {
-            const quotes = [
+            const defaultQuotes = [
                 {
                     text: "AI is like fire. It can cook your food, or it can burn down your house.",
                     author: "Sam Altman",
@@ -2400,6 +2400,23 @@
                     gradient: "linear-gradient(135deg, #1a1a1a 0%, #2d2a4a 100%)"
                 }
             ];
+            const gradients = [
+                "linear-gradient(135deg, #1a1a1a 0%, #2d4a2b 100%)",
+                "linear-gradient(135deg, #1a1a1a 0%, #3a2d4a 100%)",
+                "linear-gradient(135deg, #1a1a1a 0%, #2d2a4a 100%)"
+            ];
+            const getActiveQuotes = () => {
+                const dyn = window.__EDEV_DYNAMIC_QUOTES__;
+                if (Array.isArray(dyn) && dyn.length) {
+                    return dyn.map((q, idx) => ({
+                        text: q.text || '',
+                        author: q.author || '',
+                        role: q.role || '',
+                        gradient: gradients[idx % gradients.length]
+                    }));
+                }
+                return defaultQuotes;
+            };
 
             let currentIndex = 0;
             let isTransitioning = false;
@@ -2414,7 +2431,8 @@
             };
 
             function updateQuote() {
-                if (isTransitioning) return;
+                const quotes = getActiveQuotes();
+                if (isTransitioning || !quotes.length) return;
                 isTransitioning = true;
 
                 // Move to next quote
@@ -2428,7 +2446,7 @@
                 setTimeout(() => {
                     // Update content
                     quoteText.textContent = quote.text;
-                    quoteAuthor.innerHTML = `<p class="font-bold">${quote.author}</p><p class="text-sm">${quote.role}</p>`;
+                    quoteAuthor.innerHTML = `<p class="font-bold">${escapeCatalogHtml(quote.author)}</p><p class="text-sm">${escapeCatalogHtml(quote.role)}</p>`;
                     applyQuoteVisuals(quote);
 
                     // Quick fade in
@@ -2448,7 +2466,7 @@
             // Ensure initial state is visible
             quoteText.style.opacity = '1';
             quoteAuthor.style.opacity = '1';
-            applyQuoteVisuals(quotes[currentIndex]);
+            applyQuoteVisuals(getActiveQuotes()[0]);
 
             // Start rotation
             setInterval(updateQuote, 5000);
@@ -2543,6 +2561,99 @@
                 pages = payload.data;
             } catch {
                 return;
+            }
+
+            // 0. Home Page (Outcomes, Perspective, Testimonials, FAQs)
+            if (pages.home) {
+                const h = pages.home;
+
+                // Outcomes
+                const outcomesSec = document.getElementById('program-outcomes');
+                if (outcomesSec && h.outcomes) {
+                    const o = h.outcomes;
+                    const oh2 = outcomesSec.querySelector('.section-heading h2');
+                    const osub = outcomesSec.querySelector('.section-heading .section-subtitle');
+                    if (oh2 && o.heading) oh2.textContent = o.heading;
+                    if (osub && o.subtitle) osub.textContent = o.subtitle;
+                    const mGrid = outcomesSec.querySelector('.outcomes-metric-grid');
+                    if (mGrid && Array.isArray(o.metrics) && o.metrics.length) {
+                        mGrid.innerHTML = o.metrics.map((m) =>
+                            `<article class="outcome-metric-card"><p class="outcome-metric-value">${escapeCatalogHtml(m.value)}</p><p class="outcome-metric-label">${escapeCatalogHtml(m.label)}</p></article>`
+                        ).join('');
+                    }
+                    const pGrid = outcomesSec.querySelector('.outcomes-proof-grid');
+                    if (pGrid && Array.isArray(o.proofs) && o.proofs.length) {
+                        pGrid.innerHTML = o.proofs.map((p) =>
+                            `<article class="outcomes-proof-card"><h3>${escapeCatalogHtml(p.title)}</h3><p>${escapeCatalogHtml(p.description)}</p></article>`
+                        ).join('');
+                    }
+                }
+
+                // Perspective
+                const quoteSec = document.querySelector('.section-quote');
+                if (quoteSec && h.perspective) {
+                    const pr = h.perspective;
+                    const qh2 = quoteSec.querySelector('.section-heading h2');
+                    const qsub = quoteSec.querySelector('.section-heading .section-subtitle');
+                    if (qh2 && pr.heading) qh2.textContent = pr.heading;
+                    if (qsub && pr.subtitle) qsub.textContent = pr.subtitle;
+                    if (Array.isArray(pr.quotes) && pr.quotes.length) {
+                        window.__EDEV_DYNAMIC_QUOTES__ = pr.quotes;
+                        const qt = document.getElementById('quote-text');
+                        const qa = document.getElementById('quote-author');
+                        if (qt) qt.textContent = pr.quotes[0].text || '';
+                        if (qa) qa.innerHTML = `<p class="font-bold">${escapeCatalogHtml(pr.quotes[0].author || '')}</p><p class="text-sm">${escapeCatalogHtml(pr.quotes[0].role || '')}</p>`;
+                    }
+                }
+
+                // Testimonials
+                const testSec = document.querySelector('.section-testimonials');
+                if (testSec && h.testimonials) {
+                    const ts = h.testimonials;
+                    const th2 = testSec.querySelector('.section-heading h2');
+                    const tsub = testSec.querySelector('.section-heading .section-subtitle');
+                    if (th2 && ts.heading) th2.textContent = ts.heading;
+                    if (tsub && ts.subtitle) tsub.textContent = ts.subtitle;
+                    const slider = testSec.querySelector('.testimonial-slider');
+                    if (slider && Array.isArray(ts.items) && ts.items.length) {
+                        slider.innerHTML = ts.items.map((item) => {
+                            const initials = (item.name || 'ED').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'ED';
+                            const quoteText = String(item.quote || '').replace(/^"+|"+$/g, '');
+                            return `
+                                <div class="testimonial-card max-w-80 bg-slate-950 text-white rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/10">
+                                    <div class="testimonial-avatar">
+                                        <span class="testimonial-initials">${escapeCatalogHtml(initials)}</span>
+                                        <span class="testimonial-loc">${escapeCatalogHtml(item.location || '')}</span>
+                                    </div>
+                                    <div class="px-4 pb-4">
+                                        <p class="font-medium border-b border-slate-700 pb-5 mt-4 min-h-28">"${escapeCatalogHtml(quoteText)}"</p>
+                                        <p class="mt-4">- ${escapeCatalogHtml(item.name || '')}</p>
+                                        <p class="text-sm font-medium bg-gradient-to-r from-[#8B5CF6] via-[#E0724A] to-[#9938CA] text-transparent bg-clip-text">${escapeCatalogHtml(item.role || '')}</p>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                // FAQs
+                const faqSec = document.getElementById('home-faq');
+                if (faqSec && h.faqs) {
+                    const fq = h.faqs;
+                    const fh2 = faqSec.querySelector('.section-heading h2');
+                    const fsub = faqSec.querySelector('.section-heading .section-subtitle');
+                    if (fh2 && fq.heading) fh2.textContent = fq.heading;
+                    if (fsub && fq.subtitle) fsub.textContent = fq.subtitle;
+                    const list = faqSec.querySelector('.faq-list');
+                    if (list && Array.isArray(fq.items) && fq.items.length) {
+                        list.innerHTML = fq.items.map((item, idx) => `
+                            <details class="faq-item"${idx === 0 ? ' open' : ''}>
+                                <summary>${escapeCatalogHtml(item.question || '')}</summary>
+                                <div class="faq-answer">${escapeCatalogHtml(item.answer || '')}</div>
+                            </details>
+                        `).join('');
+                    }
+                }
             }
 
             // 1. About Us

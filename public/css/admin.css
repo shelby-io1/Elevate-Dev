@@ -1060,3 +1060,27 @@ body.admin-login-locked #admin-login-view {
     border-top: 1px solid rgba(51, 65, 85, 0.55);
     background: rgba(2, 6, 23, 0.4);
 }
+
+/* --- Home Page Editor & Users Table helpers --- */
+.home-sec-panel { display: none; }
+.home-sec-panel.active { display: block; }
+.home-edit-row {
+    border: 1px solid rgba(51, 65, 85, 0.55);
+    border-radius: 0.75rem;
+    background: rgba(2, 6, 23, 0.4);
+    padding: 0.85rem;
+}
+.user-role-select {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(51, 65, 85, 0.65);
+    border-radius: 0.5rem;
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.32rem 0.55rem;
+    outline: none;
+    cursor: pointer;
+}
+.user-role-select:focus {
+    border-color: rgba(34, 211, 238, 0.55);
+}
