@@ -5,6 +5,25 @@
 
 .hidden { display: none !important; }
 
+/* Lock scrolling on Admin Login screen */
+html.admin-login-locked,
+body.admin-login-locked {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+}
+body.admin-login-locked main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+    overflow: hidden;
+}
+body.admin-login-locked #admin-login-view {
+    width: 100%;
+}
+
 .admin-input {
     width: 100%;
     background: rgba(15, 23, 42, 0.5);

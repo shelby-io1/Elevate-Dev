@@ -78,6 +78,9 @@
             $(id).classList.toggle('hidden', id !== name);
         });
         const isDash = name === 'admin-dashboard-view';
+        const isLogin = name === 'admin-login-view';
+        document.documentElement.classList.toggle('admin-login-locked', isLogin);
+        document.body.classList.toggle('admin-login-locked', isLogin);
         if ($('admin-footer')) $('admin-footer').classList.toggle('hidden', !isDash);
         if ($('admin-brand-badge')) $('admin-brand-badge').classList.toggle('hidden', !isDash);
         if ($('admin-top-nav')) $('admin-top-nav').classList.toggle('hidden', !isDash);
