@@ -79,6 +79,12 @@
         });
         const isDash = name === 'admin-dashboard-view';
         if ($('admin-footer')) $('admin-footer').classList.toggle('hidden', !isDash);
+        if ($('admin-brand-badge')) $('admin-brand-badge').classList.toggle('hidden', !isDash);
+        if ($('admin-top-nav')) $('admin-top-nav').classList.toggle('hidden', !isDash);
+        if ($('admin-session-bar')) $('admin-session-bar').classList.toggle('hidden', !isDash);
+        if ($('public-top-nav')) $('public-top-nav').classList.toggle('hidden', isDash);
+        if ($('public-mobile-toggle')) $('public-mobile-toggle').classList.toggle('hidden', isDash);
+        if (isDash && $('public-mobile-menu')) $('public-mobile-menu').classList.add('hidden');
     }
 
     function updateProfileHeader(user) {
@@ -246,6 +252,26 @@
                 activateSitePage(item.getAttribute('data-page-tab'));
             });
         });
+
+        const pubMobileBtn = $('public-mobile-toggle');
+        const pubMobileMenu = $('public-mobile-menu');
+        if (pubMobileBtn && pubMobileMenu) {
+            pubMobileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = pubMobileMenu.classList.contains('is-open') && !pubMobileMenu.classList.contains('hidden');
+                if (isOpen) {
+                    pubMobileMenu.classList.add('hidden');
+                    pubMobileMenu.classList.remove('is-open');
+                    pubMobileBtn.classList.remove('is-open');
+                    pubMobileBtn.setAttribute('aria-expanded', 'false');
+                } else {
+                    pubMobileMenu.classList.remove('hidden');
+                    requestAnimationFrame(() => pubMobileMenu.classList.add('is-open'));
+                    pubMobileBtn.classList.add('is-open');
+                    pubMobileBtn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        }
 
         const mobileBtn = $('admin-mobile-toggle');
         const mobileMenu = $('admin-mobile-menu');

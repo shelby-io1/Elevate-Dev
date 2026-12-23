@@ -51,9 +51,27 @@
                 <a href="index.html" class="brand-lockup text-2xl font-bold text-white shrink-0">
                     <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
                     <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev</span>
-                    <span class="admin-brand-badge">Admin</span>
+                    <span id="admin-brand-badge" class="admin-brand-badge hidden">Admin</span>
                 </a>
 
+                <!-- Normal public navbar (shown on Admin Login page) -->
+                <button id="public-mobile-toggle" class="md:hidden mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="public-mobile-menu">
+                    <span class="hamburger-lines" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+                <div id="public-top-nav" class="admin-desktop-nav items-center space-x-6 text-slate-100">
+                    <a href="index.html" class="hover:text-cyan-400 transition-colors duration-300">Home</a>
+                    <a href="training.html" class="hover:text-cyan-400 transition-colors duration-300">Training</a>
+                    <a href="internships.html" class="hover:text-cyan-400 transition-colors duration-300">Internships</a>
+                    <a href="intern-portal.html" class="hover:text-cyan-400 transition-colors duration-300">Intern Portal</a>
+                    <a href="verification.html" class="hover:text-cyan-400 transition-colors duration-300">Verifications</a>
+                    <a href="contact.html" class="hover:text-cyan-400 transition-colors duration-300">Contact Us</a>
+                </div>
+
+                <!-- Admin Portal navbar (shown after login) -->
                 <div id="admin-top-nav" class="hidden admin-desktop-nav items-center space-x-6 text-slate-100" role="tablist" aria-label="Admin navigation">
                     <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
@@ -101,6 +119,16 @@
                     </div>
                 </div>
             </nav>
+
+            <!-- Normal public mobile drawer (shown on Admin Login page) -->
+            <div id="public-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-2 text-slate-100 mobile-menu-panel">
+                <a href="index.html" class="block py-2 hover:text-cyan-400">Home</a>
+                <a href="training.html" class="block py-2 hover:text-cyan-400">Training</a>
+                <a href="internships.html" class="block py-2 hover:text-cyan-400">Internships</a>
+                <a href="intern-portal.html" class="block py-2 hover:text-cyan-400">Intern Portal</a>
+                <a href="verification.html" class="block py-2 hover:text-cyan-400">Verifications</a>
+                <a href="contact.html" class="block py-2 hover:text-cyan-400">Contact Us</a>
+            </div>
 
             <!-- Mobile navigation drawer (matches main site) -->
             <div id="admin-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-1 text-slate-100 mobile-menu-panel">
@@ -854,6 +882,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=8"></script>
+    <script src="js/admin.js?v=9"></script>
 </body>
 </html>
