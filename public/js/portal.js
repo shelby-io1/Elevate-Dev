@@ -61,13 +61,22 @@ function hideLoading() {
   overlay.style.display = 'none';
 }
 
+function setPortalChromeVisible(visible) {
+  const header = $('main-header');
+  const footer = document.querySelector('#content-wrapper > footer');
+  if (header) header.classList.toggle('hidden', !visible);
+  if (footer) footer.classList.toggle('hidden', !visible);
+}
+
 function showSearch() {
   $('ol-search')?.classList.remove('hidden');
   $('ol-result')?.classList.add('hidden');
+  setPortalChromeVisible(false);
 }
 
 function showDashboard() {
   $('ol-search')?.classList.add('hidden');
+  setPortalChromeVisible(true);
   const result = $('ol-result');
   if (result) {
     result.classList.remove('hidden');

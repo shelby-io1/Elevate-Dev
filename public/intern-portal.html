@@ -54,7 +54,7 @@
     </div>
 
     <div id="content-wrapper" class="relative z-10 flex flex-col min-h-screen">
-        <header id="main-header" class="sticky top-0 z-50 header-glass py-6 px-4 md:px-8 transition-all duration-300">
+        <header id="main-header" class="hidden sticky top-0 z-50 header-glass py-6 px-4 md:px-8 transition-all duration-300">
             <nav class="container mx-auto flex justify-between items-center gap-4 main-nav-shell">
                 <div class="brand-lockup text-2xl font-bold text-white">
                     <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
@@ -111,6 +111,7 @@
                         Sign In
                     </button>
                     <p class="text-center text-xs text-slate-500">New to ElevateDev? <a href="register.html" class="text-cyan-400 hover:text-cyan-300 font-medium">Create an account</a></p>
+                    <p class="text-center text-xs text-slate-500">Back to <a href="index.html" class="text-slate-400 hover:text-cyan-400">main site</a></p>
                 </div>
                 
                 <div id="ol-error" class="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center hidden"></div>
@@ -437,7 +438,7 @@
         </button>
 
         <!-- --- Full Site Footer --- -->
-        <footer class="mt-16">
+        <footer class="hidden mt-16">
             <div class="glass-card container mx-auto rounded-t-2xl p-8 md:p-12">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                     <!-- Column 1: Brand -->

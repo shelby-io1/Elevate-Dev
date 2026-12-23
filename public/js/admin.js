@@ -77,6 +77,9 @@
         ['admin-login-view', 'admin-forbidden-view', 'admin-dashboard-view'].forEach((id) => {
             $(id).classList.toggle('hidden', id !== name);
         });
+        const isDash = name === 'admin-dashboard-view';
+        if ($('main-header')) $('main-header').classList.toggle('hidden', !isDash);
+        if ($('admin-footer')) $('admin-footer').classList.toggle('hidden', !isDash);
     }
 
     function updateProfileHeader(user) {
