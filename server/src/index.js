@@ -14,6 +14,7 @@ import contactRoutes from './routes/contact.js';
 import chatRoutes from './routes/chat.js';
 import adminRoutes from './routes/admin.js';
 import { query } from './config/db.js';
+import { getAllPages } from './services/pages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', '..', 'public');
@@ -55,6 +56,15 @@ app.get('/api/catalogs', async (req, res) => {
       query('SELECT * FROM courses WHERE is_active = true ORDER BY category, title'),
     ]);
     res.json({ success: true, data: { tracks: tracks.rows, courses: courses.rows } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/pages', async (req, res) => {
+  try {
+    const pages = await getAllPages();
+    res.json({ success: true, data: pages });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

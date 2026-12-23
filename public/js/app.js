@@ -2533,6 +2533,149 @@
 
         
 
+        async function applyDynamicPageContent() {
+            let pages = null;
+            try {
+                const res = await fetch('/api/pages', { credentials: 'same-origin', cache: 'no-store' });
+                if (!res.ok) return;
+                const payload = await res.json();
+                if (!payload || !payload.success || !payload.data) return;
+                pages = payload.data;
+            } catch {
+                return;
+            }
+
+            // 1. About Us
+            const aboutRoot = document.getElementById('about-us-page');
+            if (aboutRoot && pages.about) {
+                const a = pages.about;
+                const textCol = aboutRoot.querySelector('.about-content .max-w-lg');
+                if (textCol) {
+                    const h1 = textCol.querySelector('h1');
+                    const h2 = textCol.querySelector('h2');
+                    const paras = textCol.querySelectorAll('p');
+                    const ctaLink = textCol.querySelector('a');
+                    const ctaSpan = textCol.querySelector('a button span');
+                    if (h1 && a.title) h1.textContent = a.title;
+                    if (h2 && a.subtitle) h2.textContent = a.subtitle;
+                    if (paras[0] && a.paragraph1) paras[0].textContent = a.paragraph1;
+                    if (paras[1] && a.paragraph2) paras[1].textContent = a.paragraph2;
+                    if (paras[2] && a.paragraph3) paras[2].textContent = a.paragraph3;
+                    if (ctaLink && a.cta_url) ctaLink.setAttribute('href', a.cta_url);
+                    if (ctaSpan && a.cta_label) ctaSpan.textContent = a.cta_label;
+                }
+                const mainImg = aboutRoot.querySelector('.about-content img.max-w-md');
+                if (mainImg && a.image) mainImg.setAttribute('src', a.image);
+                const badgeEl = aboutRoot.querySelector('.about-content .text-slate-800');
+                if (badgeEl && a.community_badge) badgeEl.textContent = a.community_badge;
+            }
+
+            // 2. Our Team
+            const teamRoot = document.getElementById('team-page');
+            if (teamRoot && pages.team) {
+                const t = pages.team;
+                const heroArticle = teamRoot.querySelector('main article');
+                if (heroArticle) {
+                    const badge = heroArticle.querySelector('p.inline-flex');
+                    const h1 = heroArticle.querySelector('h1');
+                    const intro = heroArticle.querySelector('p.mt-6');
+                    if (badge && t.badge) badge.textContent = t.badge;
+                    if (h1 && (t.heading || t.heading_accent)) {
+                        h1.innerHTML = `${escapeCatalogHtml(t.heading || '')} <span class="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">${escapeCatalogHtml(t.heading_accent || '')}</span>`;
+                    }
+                    if (intro && t.intro) intro.textContent = t.intro;
+                    const statCards = heroArticle.querySelectorAll('.grid > div');
+                    const stats = [
+                        [t.stat1_value, t.stat1_label],
+                        [t.stat2_value, t.stat2_label],
+                        [t.stat3_value, t.stat3_label],
+                        [t.stat4_value, t.stat4_label],
+                    ];
+                    statCards.forEach((card, idx) => {
+                        const ps = card.querySelectorAll('p');
+                        if (ps[0] && stats[idx]?.[0]) ps[0].textContent = stats[idx][0];
+                        if (ps[1] && stats[idx]?.[1]) ps[1].textContent = stats[idx][1];
+                    });
+                }
+                const ctaSections = teamRoot.querySelectorAll('main section.glass-card');
+                const ctaSection = ctaSections[ctaSections.length - 1];
+                if (ctaSection) {
+                    const ctaH2 = ctaSection.querySelector('h2');
+                    const ctaP = ctaSection.querySelector('p');
+                    if (ctaH2 && t.cta_heading) ctaH2.textContent = t.cta_heading;
+                    if (ctaP && t.cta_body) ctaP.textContent = t.cta_body;
+                }
+            }
+
+            // 3. Contact Us
+            const contactRoot = document.getElementById('contact-us-page');
+            if (contactRoot && pages.contact) {
+                const c = pages.contact;
+                const heroH1 = contactRoot.querySelector('.contact-hero h1');
+                const heroP = contactRoot.querySelector('.contact-hero p');
+                const channelsH2 = contactRoot.querySelector('main > h2');
+                if (heroH1 && c.heading) heroH1.textContent = c.heading;
+                if (heroP && c.subtitle) heroP.textContent = c.subtitle;
+                if (channelsH2 && c.channels_heading) channelsH2.textContent = c.channels_heading;
+                if (c.instagram_url) {
+                    contactRoot.querySelectorAll('.social-icon.instagram').forEach((el) => el.setAttribute('href', c.instagram_url));
+                }
+                if (c.telegram_url) {
+                    contactRoot.querySelectorAll('.social-icon.telegram').forEach((el) => el.setAttribute('href', c.telegram_url));
+                }
+                if (c.youtube_url) {
+                    contactRoot.querySelectorAll('.social-icon.youtube').forEach((el) => el.setAttribute('href', c.youtube_url));
+                }
+                if (c.linkedin_url) {
+                    contactRoot.querySelectorAll('.social-icon.linkedin').forEach((el) => el.setAttribute('href', c.linkedin_url));
+                }
+                if (c.email) {
+                    contactRoot.querySelectorAll('.social-icon.email').forEach((el) => el.setAttribute('href', 'mailto:' + c.email));
+                }
+                const waLinks = contactRoot.querySelectorAll('.contact-social-card a[href*="wa.me"]');
+                const waNums = [c.whatsapp_1, c.whatsapp_2];
+                waLinks.forEach((a, idx) => {
+                    const num = (waNums[idx] || '').trim();
+                    if (!num) return;
+                    const digits = num.replace(/[^\d]/g, '');
+                    if (digits) a.setAttribute('href', 'https://wa.me/' + digits);
+                    a.textContent = num;
+                });
+            }
+
+            // 4. Privacy Policy
+            const privacyRoot = document.getElementById('privacy-policy-page');
+            if (privacyRoot && pages.privacy) {
+                const p = pages.privacy;
+                const content = privacyRoot.querySelector('.privacy-content');
+                if (content) {
+                    if (p.body && p.body.trim()) {
+                        const blocks = p.body.trim().split(/\n\s*\n/);
+                        const htmlBlocks = blocks.map((block) => {
+                            const trimmed = block.trim();
+                            if (trimmed.startsWith('## ')) {
+                                return `<h2>${escapeCatalogHtml(trimmed.slice(3).trim())}</h2>`;
+                            }
+                            if (trimmed.startsWith('### ')) {
+                                return `<h3>${escapeCatalogHtml(trimmed.slice(4).trim())}</h3>`;
+                            }
+                            return `<p>${escapeCatalogHtml(trimmed).replace(/\n/g, '<br>')}</p>`;
+                        }).join('\n');
+                        content.innerHTML =
+                            `<h1>${escapeCatalogHtml(p.title || 'Privacy Policy')}</h1>` +
+                            `<p>Last updated on ${escapeCatalogHtml(p.last_updated || '')}</p>` +
+                            htmlBlocks +
+                            (p.contact_email ? `<p>Questions? Contact us at <a href="mailto:${escapeCatalogHtml(p.contact_email)}">${escapeCatalogHtml(p.contact_email)}</a>.</p>` : '');
+                    } else {
+                        const h1 = content.querySelector('h1');
+                        const firstP = content.querySelector('p');
+                        if (h1 && p.title) h1.textContent = p.title;
+                        if (firstP && p.last_updated) firstP.textContent = 'Last updated on ' + p.last_updated;
+                    }
+                }
+            }
+        }
+
         // Start everything on window load
         window.onload = () => {
             const safeRun = (fn, label) => {
@@ -2547,9 +2690,10 @@
             safeRun(setupQuoteRotation, 'setupQuoteRotation');
             safeRun(setupMobileHeroCarousel, 'setupMobileHeroCarousel');
 
-            // Warm the catalog cache and populate dynamic home sections from DB.
+            // Warm the catalog cache and populate dynamic home sections + site pages from DB.
             safeRun(getCatalog, 'getCatalog');
             safeRun(buildHomeCatalogSections, 'buildHomeCatalogSections');
+            safeRun(applyDynamicPageContent, 'applyDynamicPageContent');
 
             window.addEventListener('scroll', scheduleCurrentRouteScrollSave, { passive: true });
             window.addEventListener('beforeunload', saveCurrentRouteScrollPosition);

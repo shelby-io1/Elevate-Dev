@@ -10,6 +10,7 @@
         user: null,
         tracks: [],
         courses: [],
+        pages: {},
         editing: null,   // { type: 'track'|'course', id: number|null }
     };
 
@@ -138,15 +139,30 @@
                 });
             });
         });
+
+        document.querySelectorAll('.admin-subtab').forEach((subtab) => {
+            subtab.addEventListener('click', () => {
+                const slug = subtab.getAttribute('data-page-tab');
+                document.querySelectorAll('.admin-subtab').forEach((t) => {
+                    const active = t === subtab;
+                    t.classList.toggle('active', active);
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                document.querySelectorAll('.admin-subpanel').forEach((p) => {
+                    p.classList.toggle('active', p.id === 'page-panel-' + slug);
+                });
+            });
+        });
     }
 
     /* ---------- overview ---------- */
     async function loadDashboard() {
         try {
-            const [stats, tracksBody, coursesBody] = await Promise.all([
+            const [stats, tracksBody, coursesBody, pagesBody] = await Promise.all([
                 api('/api/admin/stats'),
                 api('/api/admin/tracks'),
                 api('/api/admin/courses'),
+                api('/api/admin/pages').catch(() => ({ data: {} })),
             ]);
             const d = stats.data || {};
             $('stat-tracks').textContent = (tracksBody.data || []).filter((t) => t.is_active !== false).length;
@@ -155,11 +171,63 @@
             $('stat-pending').textContent = d.pendingApplications != null ? d.pendingApplications : '-';
             state.tracks = tracksBody.data || [];
             state.courses = coursesBody.data || [];
+            state.pages = pagesBody.data || {};
             renderTracks();
             renderCourses();
+            populatePageForms();
         } catch (err) {
             toast('Failed to load dashboard: ' + err.message, true);
         }
+    }
+
+    /* ---------- site pages ---------- */
+    function populatePageForms() {
+        ['about', 'team', 'contact', 'privacy'].forEach((slug) => {
+            const form = $('page-form-' + slug);
+            const data = state.pages[slug];
+            if (!form || !data) return;
+            Object.entries(data).forEach(([key, val]) => {
+                const field = form.elements.namedItem(key);
+                if (field && 'value' in field) {
+                    field.value = val == null ? '' : String(val);
+                }
+            });
+        });
+    }
+
+    function bindPageForms() {
+        document.querySelectorAll('form[data-page-slug]').forEach((form) => {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const slug = form.getAttribute('data-page-slug');
+                const btn = form.querySelector('button[type="submit"]');
+                const origText = btn ? btn.textContent : 'Save';
+                const payload = {};
+                Array.from(form.elements).forEach((el) => {
+                    if (el.name) payload[el.name] = el.value;
+                });
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Saving...';
+                }
+                try {
+                    const res = await api('/api/admin/pages/' + slug, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    state.pages[slug] = res.data || payload;
+                    toast(res.message || 'Page saved');
+                } catch (err) {
+                    toast(err.message || 'Failed to save page', true);
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = origText;
+                    }
+                }
+            });
+        });
     }
 
     /* ---------- tracks ---------- */
@@ -344,6 +412,7 @@
         bindTabs();
         bindLoginForm();
         bindActions();
+        bindPageForms();
         checkAuth();
     }
 

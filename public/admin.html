@@ -119,6 +119,7 @@
                     <button type="button" class="admin-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
                     <button type="button" class="admin-tab" data-tab="tracks" role="tab" aria-selected="false">Internship Tracks</button>
                     <button type="button" class="admin-tab" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
+                    <button type="button" class="admin-tab" data-tab="pages" role="tab" aria-selected="false">Site Pages</button>
                 </div>
 
                 <!-- Overview -->
@@ -197,6 +198,214 @@
                                 <tr><td colspan="6" class="admin-empty">Loading courses...</td></tr>
                             </tbody>
                         </table>
+                    </div>
+                </section>
+
+                <!-- Site Pages (with sub-navbar) -->
+                <section id="tab-pages" class="admin-panel">
+                    <div class="admin-panel-head">
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Site Pages</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Edit content for About Us, Our Team, Contact Us, and Privacy Policy. Updates reflect live on the site.</p>
+                        </div>
+                    </div>
+
+                    <nav class="admin-subnav" role="tablist" aria-label="Site page sections">
+                        <button type="button" class="admin-subtab active" data-page-tab="about" role="tab" aria-selected="true">About Us</button>
+                        <button type="button" class="admin-subtab" data-page-tab="team" role="tab" aria-selected="false">Our Team</button>
+                        <button type="button" class="admin-subtab" data-page-tab="contact" role="tab" aria-selected="false">Contact Us</button>
+                        <button type="button" class="admin-subtab" data-page-tab="privacy" role="tab" aria-selected="false">Privacy Policy</button>
+                    </nav>
+
+                    <!-- About Us Sub-panel -->
+                    <div id="page-panel-about" class="admin-subpanel active">
+                        <form id="page-form-about" class="admin-page-card space-y-4" data-page-slug="about">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="about-title" class="admin-label">Heading</label>
+                                    <input type="text" id="about-title" name="title" class="admin-input" placeholder="About ElevateDev">
+                                </div>
+                                <div>
+                                    <label for="about-subtitle" class="admin-label">Subheading</label>
+                                    <input type="text" id="about-subtitle" name="subtitle" class="admin-input" placeholder="What do we do?">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="about-p1" class="admin-label">Paragraph 1</label>
+                                <textarea id="about-p1" name="paragraph1" class="admin-input" rows="2"></textarea>
+                            </div>
+                            <div>
+                                <label for="about-p2" class="admin-label">Paragraph 2</label>
+                                <textarea id="about-p2" name="paragraph2" class="admin-input" rows="2"></textarea>
+                            </div>
+                            <div>
+                                <label for="about-p3" class="admin-label">Paragraph 3</label>
+                                <textarea id="about-p3" name="paragraph3" class="admin-input" rows="2"></textarea>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="about-cta-label" class="admin-label">Button Text</label>
+                                    <input type="text" id="about-cta-label" name="cta_label" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="about-cta-url" class="admin-label">Button Link URL</label>
+                                    <input type="text" id="about-cta-url" name="cta_url" class="admin-input">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="about-image" class="admin-label">Image URL</label>
+                                    <input type="text" id="about-image" name="image" class="admin-input" placeholder="images/img-community.webp">
+                                </div>
+                                <div>
+                                    <label for="about-badge" class="admin-label">Community Badge Text</label>
+                                    <input type="text" id="about-badge" name="community_badge" class="admin-input">
+                                </div>
+                            </div>
+                            <div class="pt-2">
+                                <button type="submit" class="btn btn-primary">Save About Us</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Our Team Sub-panel -->
+                    <div id="page-panel-team" class="admin-subpanel">
+                        <form id="page-form-team" class="admin-page-card space-y-4" data-page-slug="team">
+                            <div>
+                                <label for="team-badge" class="admin-label">Top Badge</label>
+                                <input type="text" id="team-badge" name="badge" class="admin-input">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="team-heading" class="admin-label">Heading Line 1</label>
+                                    <input type="text" id="team-heading" name="heading" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="team-heading-accent" class="admin-label">Heading Line 2 (Highlight)</label>
+                                    <input type="text" id="team-heading-accent" name="heading_accent" class="admin-input">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="team-intro" class="admin-label">Intro Description</label>
+                                <textarea id="team-intro" name="intro" class="admin-input" rows="3"></textarea>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label for="team-s1v" class="admin-label">Stat 1 Value</label>
+                                    <input type="text" id="team-s1v" name="stat1_value" class="admin-input">
+                                    <input type="text" id="team-s1l" name="stat1_label" class="admin-input mt-2" placeholder="Label">
+                                </div>
+                                <div>
+                                    <label for="team-s2v" class="admin-label">Stat 2 Value</label>
+                                    <input type="text" id="team-s2v" name="stat2_value" class="admin-input">
+                                    <input type="text" id="team-s2l" name="stat2_label" class="admin-input mt-2" placeholder="Label">
+                                </div>
+                                <div>
+                                    <label for="team-s3v" class="admin-label">Stat 3 Value</label>
+                                    <input type="text" id="team-s3v" name="stat3_value" class="admin-input">
+                                    <input type="text" id="team-s3l" name="stat3_label" class="admin-input mt-2" placeholder="Label">
+                                </div>
+                                <div>
+                                    <label for="team-s4v" class="admin-label">Stat 4 Value</label>
+                                    <input type="text" id="team-s4v" name="stat4_value" class="admin-input">
+                                    <input type="text" id="team-s4l" name="stat4_label" class="admin-input mt-2" placeholder="Label">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="team-cta-heading" class="admin-label">Bottom CTA Heading</label>
+                                <input type="text" id="team-cta-heading" name="cta_heading" class="admin-input">
+                            </div>
+                            <div>
+                                <label for="team-cta-body" class="admin-label">Bottom CTA Description</label>
+                                <textarea id="team-cta-body" name="cta_body" class="admin-input" rows="2"></textarea>
+                            </div>
+                            <div class="pt-2">
+                                <button type="submit" class="btn btn-primary">Save Our Team</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Contact Us Sub-panel -->
+                    <div id="page-panel-contact" class="admin-subpanel">
+                        <form id="page-form-contact" class="admin-page-card space-y-4" data-page-slug="contact">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="contact-heading" class="admin-label">Page Heading</label>
+                                    <input type="text" id="contact-heading" name="heading" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="contact-channels-heading" class="admin-label">Channels Heading</label>
+                                    <input type="text" id="contact-channels-heading" name="channels_heading" class="admin-input">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="contact-subtitle" class="admin-label">Subtitle</label>
+                                <textarea id="contact-subtitle" name="subtitle" class="admin-input" rows="2"></textarea>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="contact-email" class="admin-label">Support Email</label>
+                                    <input type="email" id="contact-email" name="email" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="contact-instagram" class="admin-label">Instagram URL</label>
+                                    <input type="text" id="contact-instagram" name="instagram_url" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="contact-telegram" class="admin-label">Telegram URL</label>
+                                    <input type="text" id="contact-telegram" name="telegram_url" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="contact-youtube" class="admin-label">YouTube URL</label>
+                                    <input type="text" id="contact-youtube" name="youtube_url" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="contact-linkedin" class="admin-label">LinkedIn URL</label>
+                                    <input type="text" id="contact-linkedin" name="linkedin_url" class="admin-input">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="contact-wa1" class="admin-label">WhatsApp Number 1</label>
+                                    <input type="text" id="contact-wa1" name="whatsapp_1" class="admin-input" placeholder="+91 ...">
+                                </div>
+                                <div>
+                                    <label for="contact-wa2" class="admin-label">WhatsApp Number 2</label>
+                                    <input type="text" id="contact-wa2" name="whatsapp_2" class="admin-input" placeholder="+91 ...">
+                                </div>
+                            </div>
+                            <div class="pt-2">
+                                <button type="submit" class="btn btn-primary">Save Contact Us</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Privacy Policy Sub-panel -->
+                    <div id="page-panel-privacy" class="admin-subpanel">
+                        <form id="page-form-privacy" class="admin-page-card space-y-4" data-page-slug="privacy">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="privacy-title" class="admin-label">Page Title</label>
+                                    <input type="text" id="privacy-title" name="title" class="admin-input">
+                                </div>
+                                <div>
+                                    <label for="privacy-updated" class="admin-label">Last Updated Date</label>
+                                    <input type="text" id="privacy-updated" name="last_updated" class="admin-input" placeholder="March 21, 2026">
+                                </div>
+                                <div>
+                                    <label for="privacy-email" class="admin-label">Contact Email</label>
+                                    <input type="email" id="privacy-email" name="contact_email" class="admin-input">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="privacy-body" class="admin-label">Custom Policy Content</label>
+                                <textarea id="privacy-body" name="body" class="admin-input font-mono text-xs" rows="12" placeholder="Leave blank to keep the default full policy text, or enter custom sections here (use ## Heading for section titles and blank lines between paragraphs)."></textarea>
+                                <p class="admin-field-hint">Tip: Start a line with <code>## </code> for a section heading. Separate paragraphs with a blank line.</p>
+                            </div>
+                            <div class="pt-2">
+                                <button type="submit" class="btn btn-primary">Save Privacy Policy</button>
+                            </div>
+                        </form>
                     </div>
                 </section>
             </div>

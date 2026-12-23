@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../config/db.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { generateOfferLetterPDF, generateCertificatePDF, generateLORPDF, generateInvoicePDF } from '../services/pdf.js';
+import { VALID_PAGE_SLUGS, getAllPages, savePage } from '../services/pages.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -642,6 +643,29 @@ contentOnly.delete('/courses/:id', async (req, res) => {
       await query('UPDATE courses SET is_active = false WHERE id = $1', [req.params.id]);
       return res.json({ success: true, message: 'Course is in use, hidden from the site instead' });
     }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Site Pages content (About Us, Our Team, Contact Us, Privacy Policy) ---
+contentOnly.get('/pages', async (req, res) => {
+  try {
+    const pages = await getAllPages();
+    res.json({ success: true, data: pages });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.put('/pages/:slug', async (req, res) => {
+  try {
+    const slug = String(req.params.slug || '').toLowerCase();
+    if (!VALID_PAGE_SLUGS.includes(slug)) {
+      return res.status(400).json({ error: 'Invalid page section' });
+    }
+    const saved = await savePage(slug, req.body || {});
+    res.json({ success: true, data: saved, message: 'Page updated successfully' });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
