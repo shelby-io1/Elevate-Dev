@@ -92,6 +92,7 @@
                 state.user = body.user;
                 showView('admin-dashboard-view');
                 bar.classList.remove('hidden');
+                if ($('admin-top-nav')) $('admin-top-nav').classList.remove('hidden');
                 updateProfileHeader(body.user);
                 loadDashboard();
                 return;

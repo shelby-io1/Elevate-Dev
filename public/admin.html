@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=1">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=1">
+    <link rel="stylesheet" href="css/admin.css?v=2">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,16 +46,25 @@
     </div>
 
     <div class="relative z-10 flex flex-col min-h-screen">
-        <header id="main-header" class="sticky top-0 z-50 header-glass py-4 px-4 md:px-8 transition-all duration-300">
+        <header id="main-header" class="sticky top-0 z-50 header-glass py-3.5 px-4 md:px-8 border-b border-slate-800/70 transition-all duration-300">
             <nav class="container mx-auto flex justify-between items-center gap-4">
-                <a href="index.html" class="brand-lockup text-2xl font-bold text-white">
+                <a href="index.html" class="brand-lockup text-xl md:text-2xl font-bold text-white shrink-0">
                     <span class="brand-emblem" aria-hidden="true"><img src="images/logo.svg" alt="" class="brand-logo-image"></span>
                     <span class="brand-wordmark"><span class="text-cyan-400">Elevate</span> Dev <span class="text-xs align-middle text-slate-400 font-medium">Admin</span></span>
                 </a>
-                <div id="admin-session-bar" class="relative hidden">
+
+                <div id="admin-top-nav" class="admin-topnav hidden" role="tablist" aria-label="Admin navigation">
+                    <button type="button" class="admin-tab admin-nav-item active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+                    <button type="button" class="admin-tab admin-nav-item" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
+                    <button type="button" class="admin-tab admin-nav-item" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
+                    <button type="button" class="admin-tab admin-nav-item" data-tab="pages" role="tab" aria-selected="false">Site Settings</button>
+                </div>
+
+                <div id="admin-session-bar" class="relative flex items-center gap-2.5 shrink-0 hidden">
+                    <button id="admin-refresh-btn" type="button" class="admin-icon-btn" title="Refresh Data" aria-label="Refresh Data">&#x21bb;</button>
                     <button id="admin-profile-trigger" type="button" class="admin-profile-btn" aria-haspopup="true" aria-expanded="false" aria-label="Admin profile menu">
                         <span id="admin-avatar-initials" class="admin-avatar">A</span>
-                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <span class="text-xs text-slate-400 pr-0.5">&#9662;</span>
                     </button>
                     <div id="admin-profile-menu" class="admin-profile-dropdown hidden" role="menu">
                         <div class="admin-profile-header">
@@ -63,12 +72,10 @@
                             <p id="admin-user-label" class="text-xs text-slate-400 truncate"></p>
                         </div>
                         <button id="admin-open-profile-btn" type="button" class="admin-dropdown-item" role="menuitem">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                             <span>Profile</span>
                         </button>
                         <div class="admin-dropdown-divider"></div>
                         <button id="admin-signout-btn" type="button" class="admin-dropdown-item danger" role="menuitem">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                             <span>Logout</span>
                         </button>
                     </div>
@@ -124,21 +131,6 @@
 
             <!-- Dashboard -->
             <div id="admin-dashboard-view" class="hidden">
-                <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
-                    <div>
-                        <h1 class="text-2xl md:text-3xl font-bold text-white">Admin Dashboard</h1>
-                        <p class="text-sm text-slate-400 mt-1">Manage internship tracks and training courses. Changes appear on the public site instantly.</p>
-                    </div>
-                    <div id="admin-refresh-btn" class="admin-link-btn cursor-pointer">Refresh Data</div>
-                </div>
-
-                <div class="admin-tabs" role="tablist" aria-label="Admin sections">
-                    <button type="button" class="admin-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
-                    <button type="button" class="admin-tab" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
-                    <button type="button" class="admin-tab" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
-                    <button type="button" class="admin-tab" data-tab="pages" role="tab" aria-selected="false">Site Settings</button>
-                </div>
-
                 <!-- Overview -->
                 <section id="tab-overview" class="admin-panel active">
                     <div id="overview-stats" class="stat-grid">
@@ -529,6 +521,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=1"></script>
+    <script src="js/admin.js?v=2"></script>
 </body>
 </html>
