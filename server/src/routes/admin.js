@@ -3,6 +3,7 @@ import { query } from '../config/db.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { generateOfferLetterPDF, generateCertificatePDF, generateLORPDF, generateInvoicePDF } from '../services/pdf.js';
 import { VALID_PAGE_SLUGS, getAllPages, savePage } from '../services/pages.js';
+import { ensureVerificationsTable, generateNextCertificateId } from '../services/verifications.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -745,6 +746,153 @@ contentOnly.delete('/courses/:id', async (req, res) => {
       await query('UPDATE courses SET is_active = false WHERE id = $1', [req.params.id]);
       return res.json({ success: true, message: 'Course is in use, hidden from the site instead' });
     }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Verifications / Certificates Management ---
+contentOnly.get('/verifications', async (req, res) => {
+  try {
+    await ensureVerificationsTable();
+    const search = (req.query.search || '').trim();
+    const status = (req.query.status || '').trim().toLowerCase();
+    const params = [];
+    const where = [];
+    if (search) {
+      params.push(`%${search}%`);
+      const p = `$${params.length}`;
+      where.push(`(certificate_id ILIKE ${p} OR full_name ILIKE ${p} OR email ILIKE ${p} OR program ILIKE ${p})`);
+    }
+    if (['valid', 'pending', 'revoked'].includes(status)) {
+      params.push(status);
+      where.push(`status = $${params.length}`);
+    }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const [listRes, summaryRes] = await Promise.all([
+      query(`SELECT * FROM verified_certificates ${whereSql} ORDER BY created_at DESC LIMIT 500`, params),
+      query(`
+        SELECT
+          count(*)::int AS total,
+          count(*) FILTER (WHERE status = 'valid')::int AS valid,
+          count(*) FILTER (WHERE status = 'pending')::int AS pending,
+          count(*) FILTER (WHERE status = 'revoked')::int AS revoked,
+          COALESCE(SUM(verify_count), 0)::int AS lookups
+        FROM verified_certificates
+      `),
+    ]);
+    res.json({ success: true, data: listRes.rows, summary: summaryRes.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.post('/verifications', async (req, res) => {
+  try {
+    await ensureVerificationsTable();
+    const { certificate_id, full_name, email, program, program_type, start_date, end_date, issue_date, status, notes } = req.body || {};
+    if (!full_name?.trim() || !program?.trim()) {
+      return res.status(400).json({ error: 'Full name and program are required' });
+    }
+    const type = program_type === 'training' ? 'training' : 'internship';
+    const certId = (certificate_id || '').trim().toUpperCase() || await generateNextCertificateId(type);
+    const st = ['valid', 'pending', 'revoked'].includes(status) ? status : 'valid';
+    const ins = await query(
+      `INSERT INTO verified_certificates
+        (certificate_id, full_name, email, program, program_type, start_date, end_date, issue_date, status, notes, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8::date, current_date),$9,$10,$11)
+       RETURNING *`,
+      [
+        certId,
+        full_name.trim(),
+        (email || '').trim().toLowerCase(),
+        program.trim(),
+        type,
+        start_date || null,
+        end_date || null,
+        issue_date || null,
+        st,
+        (notes || '').trim(),
+        req.user.id,
+      ]
+    );
+    res.json({ success: true, data: ins.rows[0], message: `Certificate ${certId} issued` });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A certificate with this ID already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.put('/verifications/:id', async (req, res) => {
+  try {
+    await ensureVerificationsTable();
+    const { certificate_id, full_name, email, program, program_type, start_date, end_date, issue_date, status, notes } = req.body || {};
+    if (!full_name?.trim() || !program?.trim()) {
+      return res.status(400).json({ error: 'Full name and program are required' });
+    }
+    const type = program_type === 'training' ? 'training' : 'internship';
+    const st = ['valid', 'pending', 'revoked'].includes(status) ? status : 'valid';
+    const r = await query(
+      `UPDATE verified_certificates
+       SET certificate_id = COALESCE(NULLIF($1, ''), certificate_id),
+           full_name = $2,
+           email = $3,
+           program = $4,
+           program_type = $5,
+           start_date = $6,
+           end_date = $7,
+           issue_date = COALESCE($8::date, issue_date),
+           status = $9,
+           notes = $10,
+           updated_at = now()
+       WHERE id = $11
+       RETURNING *`,
+      [
+        (certificate_id || '').trim().toUpperCase(),
+        full_name.trim(),
+        (email || '').trim().toLowerCase(),
+        program.trim(),
+        type,
+        start_date || null,
+        end_date || null,
+        issue_date || null,
+        st,
+        (notes || '').trim(),
+        req.params.id,
+      ]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Certificate not found' });
+    res.json({ success: true, data: r.rows[0], message: 'Certificate updated' });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'A certificate with this ID already exists' });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.patch('/verifications/:id/status', async (req, res) => {
+  try {
+    await ensureVerificationsTable();
+    const { status } = req.body || {};
+    if (!['valid', 'pending', 'revoked'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+    const r = await query(
+      `UPDATE verified_certificates SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`,
+      [status, req.params.id]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Certificate not found' });
+    res.json({ success: true, data: r.rows[0], message: `Certificate marked as ${status}` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+contentOnly.delete('/verifications/:id', async (req, res) => {
+  try {
+    await ensureVerificationsTable();
+    const r = await query('DELETE FROM verified_certificates WHERE id = $1 RETURNING *', [req.params.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Certificate not found' });
+    res.json({ success: true, message: 'Certificate deleted' });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });

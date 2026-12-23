@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=1">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=4">
+    <link rel="stylesheet" href="css/admin.css?v=5">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +58,7 @@
                     <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
+                    <button type="button" class="admin-tab admin-nav-link" data-tab="verifications" role="tab" aria-selected="false">Verifications</button>
                     <div class="relative admin-nav-dropdown-wrap">
                         <button type="button" id="admin-settings-trigger" class="admin-nav-link inline-flex items-center gap-1" aria-haspopup="true" aria-expanded="false">
                             <span>Site Settings</span>
@@ -105,6 +106,7 @@
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Dashboard</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="courses">Training Courses</button>
+                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="verifications">Verifications</button>
                 <div class="pt-2 mt-1 border-t border-slate-700/60">
                     <p class="text-xs uppercase tracking-wider text-slate-400 mb-1">Site Settings</p>
                     <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="about">About Us</button>
@@ -339,6 +341,87 @@
                             </thead>
                             <tbody id="courses-tbody">
                                 <tr><td colspan="6" class="admin-empty">Loading courses...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Verifications / Certificates -->
+                <section id="tab-verifications" class="admin-panel space-y-5">
+                    <div class="admin-panel-head">
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Certificate Verifications</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Issue, manage, revoke, and test certificates verified by students and recruiters on <code class="text-cyan-300">/verification.html</code>.</p>
+                        </div>
+                        <button type="button" id="verif-add-btn" class="btn btn-primary">+ Issue Certificate</button>
+                    </div>
+
+                    <!-- Summary Strip -->
+                    <div class="verif-stats-grid">
+                        <div class="dash-kpi-card accent-cyan">
+                            <span class="stat-label">Total Certificates</span>
+                            <p class="stat-value" id="verif-stat-total">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-emerald">
+                            <span class="stat-label">Valid / Active</span>
+                            <p class="stat-value" id="verif-stat-valid">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-amber">
+                            <span class="stat-label">Pending</span>
+                            <p class="stat-value" id="verif-stat-pending">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-rose">
+                            <span class="stat-label">Revoked</span>
+                            <p class="stat-value" id="verif-stat-revoked">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-violet">
+                            <span class="stat-label">Public Lookups</span>
+                            <p class="stat-value" id="verif-stat-lookups">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Live Quick-Verify Tester -->
+                    <div class="dash-card">
+                        <div class="dash-card-head" style="margin-bottom:0.75rem;">
+                            <div>
+                                <h3 class="dash-card-title">Live Verification Tester</h3>
+                                <p class="dash-card-sub">Test any Certificate ID or Email exactly as users see it on the public verification page</p>
+                            </div>
+                        </div>
+                        <form id="verif-test-form" class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="verif-test-input" class="admin-input flex-1" placeholder="Enter Certificate ID (e.g. EDEV-INT-2026-0001) or Email">
+                            <button type="submit" id="verif-test-btn" class="btn btn-primary shrink-0">Test Lookup</button>
+                        </form>
+                        <div id="verif-test-result" class="verif-test-result hidden"></div>
+                    </div>
+
+                    <!-- Search & Status Filter -->
+                    <div class="verif-toolbar">
+                        <input type="search" id="verif-search" class="admin-input verif-search-input" placeholder="Search by ID, name, email, or program...">
+                        <div class="verif-filter-pills" role="group" aria-label="Filter by status">
+                            <button type="button" class="verif-filter-btn active" data-verif-status="">All</button>
+                            <button type="button" class="verif-filter-btn" data-verif-status="valid">Valid</button>
+                            <button type="button" class="verif-filter-btn" data-verif-status="pending">Pending</button>
+                            <button type="button" class="verif-filter-btn" data-verif-status="revoked">Revoked</button>
+                        </div>
+                    </div>
+
+                    <!-- Certificates Table -->
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Certificate ID</th>
+                                    <th>Recipient</th>
+                                    <th>Program</th>
+                                    <th>Issue Date</th>
+                                    <th>Lookups</th>
+                                    <th>Status</th>
+                                    <th class="admin-col-actions" style="width:230px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="verif-tbody">
+                                <tr><td colspan="7" class="admin-empty">Loading certificates...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -646,8 +729,80 @@
         </div>
     </div>
 
+    <!-- Issue / Edit Certificate Modal -->
+    <div id="admin-cert-overlay" class="modal-overlay hidden">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-cert-modal-title">
+            <div class="flex items-center justify-between mb-5">
+                <h2 id="admin-cert-modal-title" class="text-lg font-bold text-white">Issue Certificate</h2>
+                <button type="button" id="admin-cert-close" class="admin-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <form id="admin-cert-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cert-id" class="admin-label">Certificate / Student ID</label>
+                        <input type="text" id="cert-id" class="admin-input font-mono" placeholder="Auto-generated if blank">
+                    </div>
+                    <div>
+                        <label for="cert-type" class="admin-label">Program Type</label>
+                        <select id="cert-type" class="admin-input">
+                            <option value="internship">Internship</option>
+                            <option value="training">Training Course</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cert-name" class="admin-label">Recipient Full Name *</label>
+                        <input type="text" id="cert-name" class="admin-input" required placeholder="e.g. Ayesha Khan">
+                    </div>
+                    <div>
+                        <label for="cert-email" class="admin-label">Recipient Email</label>
+                        <input type="email" id="cert-email" class="admin-input" placeholder="student@example.com">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cert-program" class="admin-label">Program / Course Name *</label>
+                        <input type="text" id="cert-program" class="admin-input" list="cert-program-suggestions" required placeholder="e.g. Full Stack Development">
+                        <datalist id="cert-program-suggestions"></datalist>
+                    </div>
+                    <div>
+                        <label for="cert-status" class="admin-label">Verification Status</label>
+                        <select id="cert-status" class="admin-input">
+                            <option value="valid">Valid (Verified)</option>
+                            <option value="pending">Pending</option>
+                            <option value="revoked">Revoked</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="cert-start" class="admin-label">Start Date</label>
+                        <input type="date" id="cert-start" class="admin-input">
+                    </div>
+                    <div>
+                        <label for="cert-end" class="admin-label">End Date</label>
+                        <input type="date" id="cert-end" class="admin-input">
+                    </div>
+                    <div>
+                        <label for="cert-issue" class="admin-label">Issue Date</label>
+                        <input type="date" id="cert-issue" class="admin-input">
+                    </div>
+                </div>
+                <div>
+                    <label for="cert-notes" class="admin-label">Internal Notes</label>
+                    <input type="text" id="cert-notes" class="admin-input" placeholder="Optional cohort / remarks">
+                </div>
+                <div class="flex gap-3 pt-1">
+                    <button type="submit" id="admin-cert-save" class="btn btn-primary flex-1">Save Certificate</button>
+                    <button type="button" id="admin-cert-cancel" class="btn btn-ghost">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=4"></script>
+    <script src="js/admin.js?v=5"></script>
 </body>
 </html>

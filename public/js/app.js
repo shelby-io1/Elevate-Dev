@@ -103,7 +103,7 @@
         // ============================================
         
         // --- Certificate Database API Logic ---
-        const VERIFICATION_API_URL = "https://script.google.com/macros/s/AKfycbwec1gW-RqOhBNwYme54-BpH611zyrIz7lsG5ZZzAgsSEBUYuYCx7-LbyW8buKzcQkwjg/exec";
+        const VERIFICATION_API_URL = "/api/verify";
 
         function buildDynamicInternshipDetail(track) {
             if (!track) return null;

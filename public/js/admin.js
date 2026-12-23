@@ -12,6 +12,9 @@
         tracks: [],
         courses: [],
         pages: {},
+        verifications: [],
+        verifFilter: { search: '', status: '' },
+        editingCertId: null,
         editing: null,   // { type: 'track'|'course', id: number|null }
     };
 
@@ -404,16 +407,18 @@
 
     async function loadDashboard() {
         try {
-            const [stats, tracksBody, coursesBody, pagesBody] = await Promise.all([
+            const [stats, tracksBody, coursesBody, pagesBody, verifBody] = await Promise.all([
                 api('/api/admin/stats'),
                 api('/api/admin/tracks'),
                 api('/api/admin/courses'),
                 api('/api/admin/pages').catch(() => ({ data: {} })),
+                api('/api/admin/verifications').catch(() => ({ data: [], summary: {} })),
             ]);
             const d = stats.data || {};
             state.tracks = tracksBody.data || [];
             state.courses = coursesBody.data || [];
             state.pages = pagesBody.data || {};
+            state.verifications = verifBody.data || [];
 
             const activeTracks = state.tracks.filter((t) => t.is_active !== false).length;
             const activeCourses = state.courses.filter((c) => c.is_active !== false).length;
@@ -444,6 +449,7 @@
             renderTracks();
             renderCourses();
             populatePageForms();
+            renderVerifications(verifBody.summary);
         } catch (err) {
             toast('Failed to load dashboard: ' + err.message, true);
         }
@@ -676,6 +682,7 @@
             if (e.key === 'Escape') {
                 if (!$('admin-modal-overlay').classList.contains('hidden')) closeModal();
                 if ($('admin-profile-overlay') && !$('admin-profile-overlay').classList.contains('hidden')) closeProfileModal();
+                if ($('admin-cert-overlay') && !$('admin-cert-overlay').classList.contains('hidden')) closeCertModal();
                 closeProfileMenu();
                 closeSettingsMenu();
                 closeMobileNav();
@@ -684,6 +691,236 @@
     }
 
     /* ---------- boot ---------- */
+    /* ---------- verifications ---------- */
+    async function refreshVerifications() {
+        try {
+            const qs = new URLSearchParams();
+            if (state.verifFilter.search) qs.set('search', state.verifFilter.search);
+            if (state.verifFilter.status) qs.set('status', state.verifFilter.status);
+            const path = '/api/admin/verifications' + (qs.toString() ? '?' + qs.toString() : '');
+            const res = await api(path);
+            state.verifications = res.data || [];
+            renderVerifications(res.summary);
+        } catch (err) {
+            toast('Failed to load certificates: ' + err.message, true);
+        }
+    }
+
+    function renderVerifications(summary) {
+        if (summary) {
+            if ($('verif-stat-total')) $('verif-stat-total').textContent = summary.total ?? 0;
+            if ($('verif-stat-valid')) $('verif-stat-valid').textContent = summary.valid ?? 0;
+            if ($('verif-stat-pending')) $('verif-stat-pending').textContent = summary.pending ?? 0;
+            if ($('verif-stat-revoked')) $('verif-stat-revoked').textContent = summary.revoked ?? 0;
+            if ($('verif-stat-lookups')) $('verif-stat-lookups').textContent = summary.lookups ?? 0;
+        }
+        const tbody = $('verif-tbody');
+        if (!tbody) return;
+        if (!state.verifications.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="admin-empty">No certificates found. Click "+ Issue Certificate" to create one.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = state.verifications.map((c) => {
+            const st = (c.status || 'valid').toLowerCase();
+            const badgeClass = st === 'valid' ? 'badge-active' : st === 'pending' ? 'badge-pending' : 'badge-revoked';
+            const issueDt = c.issue_date ? String(c.issue_date).slice(0, 10) : '-';
+            const pdfBtn = st === 'valid'
+                ? '<a class="admin-action-btn" href="/api/verify/certificate?studentId=' + encodeURIComponent(c.certificate_id) + '" target="_blank" rel="noopener">PDF</a> '
+                : '';
+            const toggleAction = st === 'valid'
+                ? '<button type="button" class="admin-action-btn" data-verif-toggle-id="' + escapeHtml(c.id) + '" data-verif-next="revoked">Revoke</button> '
+                : '<button type="button" class="admin-action-btn" data-verif-toggle-id="' + escapeHtml(c.id) + '" data-verif-next="valid">Approve</button> ';
+            return '<tr>' +
+                '<td><span class="verif-id-badge">' + escapeHtml(c.certificate_id) + '</span></td>' +
+                '<td><div class="font-semibold text-white">' + escapeHtml(c.full_name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(c.email || '—') + '</div></td>' +
+                '<td><div class="text-slate-200">' + escapeHtml(c.program) + '</div><div class="text-xs text-slate-400 capitalize">' + escapeHtml(c.program_type || 'internship') + '</div></td>' +
+                '<td class="text-slate-300">' + escapeHtml(issueDt) + '</td>' +
+                '<td class="text-slate-300">' + (c.verify_count || 0) + '</td>' +
+                '<td><span class="badge ' + badgeClass + '">' + escapeHtml(st) + '</span></td>' +
+                '<td class="admin-col-actions">' +
+                    pdfBtn +
+                    toggleAction +
+                    '<button type="button" class="admin-action-btn" data-verif-edit="' + escapeHtml(c.id) + '">Edit</button> ' +
+                    '<button type="button" class="admin-action-btn danger" data-verif-del="' + escapeHtml(c.id) + '" data-verif-label="' + escapeHtml(c.certificate_id) + '">Delete</button>' +
+                '</td></tr>';
+        }).join('');
+    }
+
+    function openCertModal(cert) {
+        state.editingCertId = cert ? cert.id : null;
+        $('admin-cert-modal-title').textContent = cert ? 'Edit Certificate' : 'Issue Certificate';
+        $('cert-id').value = cert ? (cert.certificate_id || '') : '';
+        $('cert-type').value = cert ? (cert.program_type || 'internship') : 'internship';
+        $('cert-name').value = cert ? (cert.full_name || '') : '';
+        $('cert-email').value = cert ? (cert.email || '') : '';
+        $('cert-program').value = cert ? (cert.program || '') : '';
+        $('cert-status').value = cert ? (cert.status || 'valid') : 'valid';
+        $('cert-start').value = cert && cert.start_date ? String(cert.start_date).slice(0, 10) : '';
+        $('cert-end').value = cert && cert.end_date ? String(cert.end_date).slice(0, 10) : '';
+        $('cert-issue').value = cert && cert.issue_date ? String(cert.issue_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+        $('cert-notes').value = cert ? (cert.notes || '') : '';
+
+        const suggestions = [
+            ...state.tracks.map((t) => t.title),
+            ...state.courses.map((c) => c.title),
+        ].filter((v, i, arr) => v && arr.indexOf(v) === i);
+        const dl = $('cert-program-suggestions');
+        if (dl) dl.innerHTML = suggestions.map((s) => '<option value="' + escapeHtml(s) + '"></option>').join('');
+
+        $('admin-cert-overlay').classList.remove('hidden');
+        setTimeout(() => $('cert-name').focus(), 50);
+    }
+
+    function closeCertModal() {
+        $('admin-cert-overlay').classList.add('hidden');
+        state.editingCertId = null;
+    }
+
+    function bindVerificationsUi() {
+        if ($('verif-add-btn')) {
+            $('verif-add-btn').addEventListener('click', () => openCertModal(null));
+        }
+        if ($('admin-cert-close')) $('admin-cert-close').addEventListener('click', closeCertModal);
+        if ($('admin-cert-cancel')) $('admin-cert-cancel').addEventListener('click', closeCertModal);
+        if ($('admin-cert-overlay')) {
+            $('admin-cert-overlay').addEventListener('click', (e) => {
+                if (e.target === $('admin-cert-overlay')) closeCertModal();
+            });
+        }
+
+        if ($('admin-cert-form')) {
+            $('admin-cert-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = $('admin-cert-save');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                const payload = {
+                    certificate_id: $('cert-id').value.trim(),
+                    program_type: $('cert-type').value,
+                    full_name: $('cert-name').value.trim(),
+                    email: $('cert-email').value.trim(),
+                    program: $('cert-program').value.trim(),
+                    status: $('cert-status').value,
+                    start_date: $('cert-start').value || null,
+                    end_date: $('cert-end').value || null,
+                    issue_date: $('cert-issue').value || null,
+                    notes: $('cert-notes').value.trim(),
+                };
+                try {
+                    const isEdit = Boolean(state.editingCertId);
+                    const res = await api('/api/admin/verifications' + (isEdit ? '/' + state.editingCertId : ''), {
+                        method: isEdit ? 'PUT' : 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    closeCertModal();
+                    toast(res.message || 'Certificate saved');
+                    await refreshVerifications();
+                } catch (err) {
+                    toast(err.message || 'Failed to save certificate', true);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Certificate';
+                }
+            });
+        }
+
+        let searchTimer = null;
+        if ($('verif-search')) {
+            $('verif-search').addEventListener('input', (e) => {
+                state.verifFilter.search = e.target.value.trim();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(refreshVerifications, 220);
+            });
+        }
+
+        document.querySelectorAll('.verif-filter-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.verifFilter.status = btn.getAttribute('data-verif-status') || '';
+                document.querySelectorAll('.verif-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                refreshVerifications();
+            });
+        });
+
+        if ($('verif-test-form')) {
+            $('verif-test-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const val = ($('verif-test-input').value || '').trim();
+                const box = $('verif-test-result');
+                if (!val || !box) return;
+                const param = val.includes('@')
+                    ? 'email=' + encodeURIComponent(val)
+                    : 'studentId=' + encodeURIComponent(val);
+                box.className = 'verif-test-result';
+                box.textContent = 'Checking public verification endpoint...';
+                try {
+                    const res = await fetch('/api/verify?' + param, { credentials: 'same-origin' });
+                    const body = await res.json();
+                    if (body && body.success && body.data) {
+                        const d = body.data;
+                        const st = d.status || 'valid';
+                        box.className = 'verif-test-result ' + (st === 'valid' ? 'ok' : 'warn');
+                        const pdfLink = st === 'valid' && d.studentId
+                            ? ' &middot; <a class="text-cyan-300 underline" href="/api/verify/certificate?studentId=' + encodeURIComponent(d.studentId) + '" target="_blank" rel="noopener">Open Certificate PDF</a>'
+                            : '';
+                        box.innerHTML = '<strong>Status: ' + escapeHtml(st.toUpperCase()) + '</strong> — ' +
+                            escapeHtml(d.fullName || 'Student') + ' (' + escapeHtml(d.studentId || '') + ') &middot; ' +
+                            escapeHtml(d.domain || '') + pdfLink;
+                    } else {
+                        const errCode = body?.error || 'not_found';
+                        box.className = 'verif-test-result err';
+                        box.innerHTML = '<strong>Verification Failed:</strong> ' +
+                            (errCode === 'revoked' ? 'This certificate has been revoked.' : 'No matching certificate found.');
+                    }
+                    refreshVerifications();
+                } catch (err) {
+                    box.className = 'verif-test-result err';
+                    box.textContent = 'Lookup error: ' + err.message;
+                }
+            });
+        }
+
+        document.addEventListener('click', async (e) => {
+            const editBtn = e.target.closest('[data-verif-edit]');
+            if (editBtn) {
+                const id = editBtn.getAttribute('data-verif-edit');
+                const cert = state.verifications.find((c) => c.id === id);
+                if (cert) openCertModal(cert);
+                return;
+            }
+            const toggleBtn = e.target.closest('[data-verif-toggle-id]');
+            if (toggleBtn) {
+                const id = toggleBtn.getAttribute('data-verif-toggle-id');
+                const next = toggleBtn.getAttribute('data-verif-next');
+                try {
+                    const res = await api('/api/admin/verifications/' + id + '/status', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: next }),
+                    });
+                    toast(res.message || 'Status updated');
+                    await refreshVerifications();
+                } catch (err) {
+                    toast(err.message, true);
+                }
+                return;
+            }
+            const delBtn = e.target.closest('[data-verif-del]');
+            if (delBtn) {
+                const id = delBtn.getAttribute('data-verif-del');
+                const label = delBtn.getAttribute('data-verif-label') || 'certificate';
+                if (!window.confirm('Permanently delete certificate "' + label + '"?')) return;
+                try {
+                    await api('/api/admin/verifications/' + id, { method: 'DELETE' });
+                    toast('Certificate deleted');
+                    await refreshVerifications();
+                } catch (err) {
+                    toast(err.message, true);
+                }
+            }
+        });
+    }
+
     /* ---------- profile dropdown & modal ---------- */
     function closeProfileMenu() {
         const menu = $('admin-profile-menu');
@@ -786,6 +1023,7 @@
         bindActions();
         bindPageForms();
         bindProfileUi();
+        bindVerificationsUi();
         checkAuth();
     }
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { query } from '../config/db.js';
 import { generateCertificatePDF } from '../services/pdf.js';
+import { ensureVerificationsTable } from '../services/verifications.js';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dirname } from 'node:path';
@@ -27,10 +28,53 @@ router.get('/', verifyLimiter, async (req, res) => {
 
     if (!key) return res.status(400).json({ success: false, error: 'Missing studentId or email' });
 
+    // 1. Check admin-managed verified_certificates first
+    await ensureVerificationsTable();
+    const vcRes = isEmail
+      ? await query('SELECT * FROM verified_certificates WHERE lower(email) = $1 ORDER BY created_at DESC LIMIT 1', [key])
+      : await query('SELECT * FROM verified_certificates WHERE certificate_id ILIKE $1 LIMIT 1', [key]);
+
+    if (vcRes.rows.length > 0) {
+      const vc = vcRes.rows[0];
+      await query(
+        'UPDATE verified_certificates SET verify_count = verify_count + 1, last_verified_at = now() WHERE id = $1',
+        [vc.id]
+      ).catch(() => {});
+
+      if (vc.status === 'revoked') {
+        return res.json({ success: false, error: 'revoked' });
+      }
+
+      const fullName = vc.full_name || '';
+      const issueIso = vc.issue_date?.toISOString?.() ?? String(vc.issue_date || '');
+      const endIso = vc.end_date?.toISOString?.() ?? issueIso;
+      const startIso = vc.start_date?.toISOString?.() ?? issueIso;
+
+      return res.json({
+        success: true,
+        data: {
+          fullName,
+          firstName: fullName.split(' ')[0] || '',
+          lastName: fullName.split(' ').slice(1).join(' ') || '',
+          email: vc.email || '',
+          domain: vc.program || 'Internship Program',
+          course: vc.program || 'Internship Program',
+          studentId: vc.certificate_id,
+          certificateId: vc.certificate_id,
+          id: vc.certificate_id,
+          startDate: startIso,
+          endDate: endIso,
+          issueDate: issueIso,
+          status: vc.status === 'valid' ? 'valid' : 'pending',
+        },
+      });
+    }
+
+    // 2. Fallback to interns table
     let row = null;
     if (isEmail) {
       const r = await query(
-        `SELECT i.*, au.email
+        `SELECT i.*, u.full_name, au.email
          FROM interns i JOIN users u ON u.id = i.user_id
          JOIN neon_auth.user au ON au.id = u.auth_id
          WHERE lower(au.email) = $1`,
@@ -39,7 +83,7 @@ router.get('/', verifyLimiter, async (req, res) => {
       row = r.rows[0];
     } else {
       const r = await query(
-        `SELECT i.*, au.email
+        `SELECT i.*, u.full_name, au.email
          FROM interns i JOIN users u ON u.id = i.user_id
          JOIN neon_auth.user au ON au.id = u.auth_id
          WHERE i.student_id ILIKE $1`,
@@ -102,9 +146,33 @@ router.get('/certificate', verifyLimiter, async (req, res) => {
     const key = (studentId || '').trim();
     if (!key) return res.status(400).json({ success: false, error: 'Missing studentId' });
 
+    // 1. Check admin-managed verified_certificates first
+    await ensureVerificationsTable();
+    const vcRes = await query('SELECT * FROM verified_certificates WHERE certificate_id ILIKE $1 LIMIT 1', [key]);
+    if (vcRes.rows.length > 0) {
+      const vc = vcRes.rows[0];
+      if (vc.status !== 'valid') {
+        return res.status(403).json({ success: false, error: 'Certificate is not currently valid' });
+      }
+      const issueDt = vc.issue_date ? new Date(vc.issue_date) : new Date();
+      const pdf = await generateCertificatePDF({
+        fullName: vc.full_name,
+        course: vc.program || 'Internship Program',
+        studentId: vc.certificate_id,
+        issueDate: issueDt.toLocaleDateString('en-GB'),
+        certificateId: vc.certificate_id,
+      });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="ElevateDev-Certificate-${vc.certificate_id}.pdf"`);
+      return res.send(pdf);
+    }
+
+    // 2. Fallback to interns table
     const r = await query(
-      `SELECT i.*, t.title AS course
-       FROM interns i LEFT JOIN internship_tracks t ON t.id = i.track_id
+      `SELECT i.*, u.full_name, t.title AS course
+       FROM interns i
+       JOIN users u ON u.id = i.user_id
+       LEFT JOIN internship_tracks t ON t.id = i.track_id
        WHERE i.student_id ILIKE $1`,
       [key]
     );
