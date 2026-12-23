@@ -15,6 +15,14 @@
         verifications: [],
         verifFilter: { search: '', status: '' },
         editingCertId: null,
+        chat: {
+            guests: [],
+            interns: [],
+            filter: 'all',
+            search: '',
+            active: null, // { kind: 'guest'|'intern', id: email|internId, label, meta }
+            pollTimer: null,
+        },
         editing: null,   // { type: 'track'|'course', id: number|null }
     };
 
@@ -183,6 +191,12 @@
         document.querySelectorAll('.admin-panel').forEach((p) => {
             p.classList.toggle('active', p.id === 'tab-' + name);
         });
+        if (name === 'chat') {
+            loadChatThreads();
+            startChatPolling();
+        } else {
+            stopChatPolling();
+        }
     }
 
     function activateSitePage(slug) {
@@ -450,6 +464,7 @@
             renderCourses();
             populatePageForms();
             renderVerifications(verifBody.summary);
+            loadChatThreads();
         } catch (err) {
             toast('Failed to load dashboard: ' + err.message, true);
         }
@@ -921,6 +936,224 @@
         });
     }
 
+    /* ---------- admin chat inbox ---------- */
+    function startChatPolling() {
+        stopChatPolling();
+        state.chat.pollTimer = setInterval(() => {
+            loadChatThreads(true);
+            if (state.chat.active) openChatThread(state.chat.active, true);
+        }, 8000);
+    }
+
+    function stopChatPolling() {
+        if (state.chat.pollTimer) {
+            clearInterval(state.chat.pollTimer);
+            state.chat.pollTimer = null;
+        }
+    }
+
+    async function loadChatThreads(silent) {
+        try {
+            const res = await api('/api/admin/chat/threads');
+            const d = res.data || {};
+            state.chat.guests = d.guests || [];
+            state.chat.interns = d.interns || [];
+            const totalUnread =
+                state.chat.guests.reduce((s, g) => s + (g.unread_count || 0), 0) +
+                state.chat.interns.reduce((s, i) => s + (i.unread_count || 0), 0);
+            const badge = $('nav-chat-unread');
+            if (badge) {
+                badge.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+                badge.classList.toggle('hidden', totalUnread === 0);
+            }
+            renderChatThreads();
+        } catch (err) {
+            if (!silent) toast('Failed to load chat: ' + err.message, true);
+        }
+    }
+
+    function renderChatThreads() {
+        const listEl = $('chat-threads-list');
+        if (!listEl) return;
+        const q = (state.chat.search || '').toLowerCase();
+        const combined = [];
+
+        if (state.chat.filter === 'all' || state.chat.filter === 'guest') {
+            state.chat.guests.forEach((g) => {
+                combined.push({
+                    kind: 'guest',
+                    id: g.email,
+                    label: g.email,
+                    meta: g.domain ? 'Support · ' + g.domain : 'Support Guest',
+                    preview: g.last_body || 'No messages yet',
+                    ts: g.last_message ? new Date(g.last_message).getTime() : 0,
+                    unread: g.unread_count || 0,
+                });
+            });
+        }
+        if (state.chat.filter === 'all' || state.chat.filter === 'intern') {
+            state.chat.interns.forEach((i) => {
+                combined.push({
+                    kind: 'intern',
+                    id: i.intern_id,
+                    label: i.full_name || i.email,
+                    meta: 'Intern · ' + (i.track_title || 'Program'),
+                    preview: i.last_body || 'No messages yet',
+                    ts: i.last_message ? new Date(i.last_message).getTime() : 0,
+                    unread: i.unread_count || 0,
+                });
+            });
+        }
+
+        combined.sort((a, b) => b.ts - a.ts);
+        const filtered = q
+            ? combined.filter((t) => (t.label + ' ' + t.meta + ' ' + t.preview).toLowerCase().includes(q))
+            : combined;
+
+        if (!filtered.length) {
+            listEl.innerHTML = '<div class="dash-empty">No conversations found.</div>';
+            return;
+        }
+
+        listEl.innerHTML = filtered.map((t) => {
+            const isActive = state.chat.active && state.chat.active.kind === t.kind && state.chat.active.id === t.id;
+            const initial = (t.label || '?').trim().charAt(0).toUpperCase();
+            const timeStr = t.ts ? new Date(t.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+            const unreadHtml = t.unread > 0 ? '<span class="chat-thread-unread">' + t.unread + '</span>' : '';
+            return '<button type="button" class="chat-thread-item ' + (isActive ? 'active' : '') + '" data-chat-kind="' + t.kind + '" data-chat-id="' + escapeHtml(t.id) + '" data-chat-label="' + escapeHtml(t.label) + '" data-chat-meta="' + escapeHtml(t.meta) + '">' +
+                '<span class="chat-thread-avatar ' + t.kind + '">' + escapeHtml(initial) + '</span>' +
+                '<span class="min-w-0 flex-1">' +
+                    '<span class="flex items-center justify-between gap-2">' +
+                        '<span class="text-sm font-semibold text-white truncate">' + escapeHtml(t.label) + '</span>' +
+                        '<span class="text-[11px] text-slate-400 shrink-0">' + escapeHtml(timeStr) + '</span>' +
+                    '</span>' +
+                    '<span class="block text-[11px] text-cyan-300/80 truncate">' + escapeHtml(t.meta) + '</span>' +
+                    '<span class="flex items-center justify-between gap-2 mt-0.5">' +
+                        '<span class="text-xs text-slate-400 truncate">' + escapeHtml(t.preview) + '</span>' +
+                        unreadHtml +
+                    '</span>' +
+                '</span>' +
+            '</button>';
+        }).join('');
+    }
+
+    async function openChatThread(thread, silent) {
+        state.chat.active = thread;
+        if ($('chat-empty-state')) $('chat-empty-state').classList.add('hidden');
+        if ($('chat-active-pane')) $('chat-active-pane').classList.remove('hidden');
+        if ($('chat-conv-title')) $('chat-conv-title').textContent = thread.label;
+        if ($('chat-conv-meta')) $('chat-conv-meta').textContent = thread.meta;
+        if ($('chat-conv-badge')) $('chat-conv-badge').textContent = thread.kind === 'intern' ? 'Intern' : 'Support Guest';
+        renderChatThreads();
+
+        try {
+            const url = thread.kind === 'intern'
+                ? '/api/admin/chat/intern/' + encodeURIComponent(thread.id)
+                : '/api/admin/guest-messages/' + encodeURIComponent(thread.id);
+            const res = await api(url);
+            const msgs = res.data || [];
+            renderChatMessages(msgs, thread.kind);
+            if (!silent) loadChatThreads(true);
+        } catch (err) {
+            if (!silent) toast('Failed to load messages: ' + err.message, true);
+        }
+    }
+
+    function renderChatMessages(msgs, kind) {
+        const box = $('chat-messages-box');
+        if (!box) return;
+        if (!msgs.length) {
+            box.innerHTML = '<div class="dash-empty">No messages in this conversation yet. Send a message below to start.</div>';
+            return;
+        }
+        const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+        box.innerHTML = msgs.map((m) => {
+            const isOutgoing = kind === 'guest'
+                ? m.sender === 'support'
+                : (m.sender_role === 'admin' || m.sender_role === 'mentor' || m.sender_user_id === state.user?.id);
+            const ts = m.created_at ? new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            const img = m.image_url ? '<img src="' + escapeHtml(m.image_url) + '" alt="Attachment" onerror="this.remove()">' : '';
+            return '<div class="chat-bubble ' + (isOutgoing ? 'outgoing' : 'incoming') + '">' +
+                img +
+                '<div>' + escapeHtml(m.body || '') + '</div>' +
+                '<span class="chat-bubble-time">' + escapeHtml(ts) + '</span>' +
+            '</div>';
+        }).join('');
+        if (wasNearBottom || box.scrollTop === 0) {
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
+    function bindChatUi() {
+        if ($('chat-refresh-btn')) {
+            $('chat-refresh-btn').addEventListener('click', () => {
+                loadChatThreads();
+                if (state.chat.active) openChatThread(state.chat.active);
+            });
+        }
+
+        document.querySelectorAll('[data-chat-filter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.chat.filter = btn.getAttribute('data-chat-filter') || 'all';
+                document.querySelectorAll('[data-chat-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+                renderChatThreads();
+            });
+        });
+
+        if ($('chat-search-input')) {
+            $('chat-search-input').addEventListener('input', (e) => {
+                state.chat.search = e.target.value.trim();
+                renderChatThreads();
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const item = e.target.closest('.chat-thread-item');
+            if (!item) return;
+            openChatThread({
+                kind: item.getAttribute('data-chat-kind'),
+                id: item.getAttribute('data-chat-id'),
+                label: item.getAttribute('data-chat-label'),
+                meta: item.getAttribute('data-chat-meta'),
+            });
+        });
+
+        if ($('chat-reply-form')) {
+            $('chat-reply-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!state.chat.active) return;
+                const input = $('chat-reply-input');
+                const body = (input.value || '').trim();
+                if (!body) return;
+                const btn = $('chat-reply-btn');
+                btn.disabled = true;
+                try {
+                    if (state.chat.active.kind === 'guest') {
+                        await api('/api/admin/guest-messages', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: state.chat.active.id, body }),
+                        });
+                    } else {
+                        await api('/api/admin/messages', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ internId: state.chat.active.id, body }),
+                        });
+                    }
+                    input.value = '';
+                    await openChatThread(state.chat.active, true);
+                    await loadChatThreads(true);
+                } catch (err) {
+                    toast('Send failed: ' + err.message, true);
+                } finally {
+                    btn.disabled = false;
+                    input.focus();
+                }
+            });
+        }
+    }
+
     /* ---------- profile dropdown & modal ---------- */
     function closeProfileMenu() {
         const menu = $('admin-profile-menu');
@@ -1024,6 +1257,7 @@
         bindPageForms();
         bindProfileUi();
         bindVerificationsUi();
+        bindChatUi();
         checkAuth();
     }
 

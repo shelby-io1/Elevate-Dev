@@ -446,6 +446,69 @@ router.patch('/contact-messages/:id/read', async (req, res) => {
   }
 });
 
+// --- Unified Admin Chat Threads (Guests + Interns) ---
+router.get('/chat/threads', async (req, res) => {
+  try {
+    const [guestsRes, internsRes] = await Promise.all([
+      query(`
+        SELECT
+          lower(email) AS email,
+          COALESCE(MAX(NULLIF(domain, '')), '') AS domain,
+          count(*)::int AS total,
+          MAX(created_at) AS last_message,
+          (ARRAY_AGG(body ORDER BY created_at DESC))[1] AS last_body,
+          count(*) FILTER (WHERE sender = 'guest' AND is_read = false)::int AS unread_count
+        FROM guest_messages
+        GROUP BY lower(email)
+        ORDER BY last_message DESC
+      `),
+      query(`
+        SELECT
+          i.id AS intern_id,
+          COALESCE(NULLIF(u.full_name, ''), au.email) AS full_name,
+          au.email,
+          COALESCE(t.title, 'Internship') AS track_title,
+          count(m.id)::int AS total,
+          MAX(m.created_at) AS last_message,
+          (ARRAY_AGG(m.body ORDER BY m.created_at DESC) FILTER (WHERE m.id IS NOT NULL))[1] AS last_body,
+          count(m.id) FILTER (WHERE m.is_read = false AND m.sender_user_id = i.user_id)::int AS unread_count
+        FROM interns i
+        JOIN users u ON u.id = i.user_id
+        JOIN neon_auth.user au ON au.id = u.auth_id
+        LEFT JOIN internship_tracks t ON t.id = i.track_id
+        LEFT JOIN messages m ON m.intern_id = i.id
+        GROUP BY i.id, u.full_name, au.email, t.title
+        ORDER BY MAX(m.created_at) DESC NULLS LAST, i.created_at DESC
+      `),
+    ]);
+    res.json({ success: true, data: { guests: guestsRes.rows, interns: internsRes.rows } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/chat/intern/:internId', async (req, res) => {
+  try {
+    const { internId } = req.params;
+    const r = await query(
+      `SELECT m.*, COALESCE(NULLIF(u.full_name, ''), 'User') AS sender_name, u.role AS sender_role
+       FROM messages m
+       JOIN users u ON u.id = m.sender_user_id
+       WHERE m.intern_id = $1
+       ORDER BY m.created_at ASC`,
+      [internId]
+    );
+    await query(
+      `UPDATE messages SET is_read = true
+       WHERE intern_id = $1 AND sender_user_id <> $2 AND is_read = false`,
+      [internId, req.user.id]
+    ).catch(() => {});
+    res.json({ success: true, data: r.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- Intern chat (admin replies) ---
 router.post('/messages', async (req, res) => {
   try {
@@ -476,7 +539,12 @@ router.get('/guest-messages', async (req, res) => {
 
 router.get('/guest-messages/:email', async (req, res) => {
   try {
-    const r = await query('SELECT * FROM guest_messages WHERE lower(email) = $1 ORDER BY created_at ASC', [req.params.email.toLowerCase()]);
+    const em = req.params.email.toLowerCase();
+    const r = await query('SELECT * FROM guest_messages WHERE lower(email) = $1 ORDER BY created_at ASC', [em]);
+    await query(
+      `UPDATE guest_messages SET is_read = true WHERE lower(email) = $1 AND sender = 'guest' AND is_read = false`,
+      [em]
+    ).catch(() => {});
     res.json({ success: true, data: r.rows });
   } catch (err) {
     res.status(500).json({ error: err.message });

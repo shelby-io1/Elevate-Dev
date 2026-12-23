@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=1">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=5">
+    <link rel="stylesheet" href="css/admin.css?v=6">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,6 +59,7 @@
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="verifications" role="tab" aria-selected="false">Verifications</button>
+                    <button type="button" class="admin-tab admin-nav-link inline-flex items-center gap-1.5" data-tab="chat" role="tab" aria-selected="false"><span>Chat</span><span id="nav-chat-unread" class="chat-nav-badge hidden">0</span></button>
                     <div class="relative admin-nav-dropdown-wrap">
                         <button type="button" id="admin-settings-trigger" class="admin-nav-link inline-flex items-center gap-1" aria-haspopup="true" aria-expanded="false">
                             <span>Site Settings</span>
@@ -107,6 +108,7 @@
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="courses">Training Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="verifications">Verifications</button>
+                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="chat">Chat</button>
                 <div class="pt-2 mt-1 border-t border-slate-700/60">
                     <p class="text-xs uppercase tracking-wider text-slate-400 mb-1">Site Settings</p>
                     <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="about">About Us</button>
@@ -424,6 +426,55 @@
                                 <tr><td colspan="7" class="admin-empty">Loading certificates...</td></tr>
                             </tbody>
                         </table>
+                    </div>
+                </section>
+
+                <!-- Chat Inbox (Support Guests + Interns) -->
+                <section id="tab-chat" class="admin-panel">
+                    <div class="chat-shell">
+                        <!-- Left Threads Pane -->
+                        <aside class="chat-sidebar">
+                            <div class="chat-sidebar-head">
+                                <h2 class="text-base font-bold text-white">Messages</h2>
+                                <button type="button" id="chat-refresh-btn" class="admin-action-btn">Refresh</button>
+                            </div>
+                            <div class="chat-filter-row" role="group" aria-label="Filter conversations">
+                                <button type="button" class="verif-filter-btn active" data-chat-filter="all">All</button>
+                                <button type="button" class="verif-filter-btn" data-chat-filter="guest">Support Guests</button>
+                                <button type="button" class="verif-filter-btn" data-chat-filter="intern">Interns</button>
+                            </div>
+                            <div class="px-3 pb-2">
+                                <input type="search" id="chat-search-input" class="admin-input py-2 text-xs" placeholder="Search by name or email...">
+                            </div>
+                            <div id="chat-threads-list" class="chat-threads-list">
+                                <div class="dash-empty">Loading conversations...</div>
+                            </div>
+                        </aside>
+
+                        <!-- Right Conversation Pane -->
+                        <div class="chat-main">
+                            <div id="chat-empty-state" class="chat-empty-state">
+                                <p class="text-white font-semibold text-base mb-1">Select a conversation</p>
+                                <p class="text-slate-400 text-xs max-w-xs">Messages from home-page Support Chat visitors and Intern Portal students appear here in real time.</p>
+                            </div>
+
+                            <div id="chat-active-pane" class="chat-active-pane hidden">
+                                <div class="chat-conv-head">
+                                    <div class="min-w-0">
+                                        <p id="chat-conv-title" class="text-sm font-bold text-white truncate">Conversation</p>
+                                        <p id="chat-conv-meta" class="text-xs text-slate-400 truncate"></p>
+                                    </div>
+                                    <span id="chat-conv-badge" class="badge badge-active">Guest</span>
+                                </div>
+
+                                <div id="chat-messages-box" class="chat-messages-box"></div>
+
+                                <form id="chat-reply-form" class="chat-reply-bar">
+                                    <input type="text" id="chat-reply-input" class="admin-input flex-1" placeholder="Type your reply..." autocomplete="off">
+                                    <button type="submit" id="chat-reply-btn" class="btn btn-primary shrink-0">Send</button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -803,6 +854,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=5"></script>
+    <script src="js/admin.js?v=6"></script>
 </body>
 </html>

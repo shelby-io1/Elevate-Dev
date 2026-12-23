@@ -2564,7 +2564,7 @@
                     if (ctaLink && a.cta_url) ctaLink.setAttribute('href', a.cta_url);
                     if (ctaSpan && a.cta_label) ctaSpan.textContent = a.cta_label;
                 }
-                const mainImg = aboutRoot.querySelector('.about-content img.max-w-md');
+                const mainImg = aboutRoot.querySelector('.about-content img.rounded-2xl');
                 if (mainImg && a.image) mainImg.setAttribute('src', a.image);
                 const badgeEl = aboutRoot.querySelector('.about-content .text-slate-800');
                 if (badgeEl && a.community_badge) badgeEl.textContent = a.community_badge;
