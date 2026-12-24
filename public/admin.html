@@ -8,9 +8,9 @@
     <title>Admin Portal | ElevateDev</title>
     <meta name="description" content="ElevateDev admin portal - manage internship tracks and training courses.">
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
-    <link rel="stylesheet" href="css/tailwind.css?v=1">
+    <link rel="stylesheet" href="css/tailwind.css?v=2">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=8">
+    <link rel="stylesheet" href="css/admin.css?v=9">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,7 +64,6 @@
                 </button>
                 <div id="public-top-nav" class="admin-desktop-nav items-center space-x-6 text-slate-100">
                     <a href="index.html" class="hover:text-cyan-400 transition-colors duration-300">Home</a>
-                    <a href="training.html" class="hover:text-cyan-400 transition-colors duration-300">Training</a>
                     <a href="internships.html" class="hover:text-cyan-400 transition-colors duration-300">Internships</a>
                     <a href="intern-portal.html" class="hover:text-cyan-400 transition-colors duration-300">Intern Portal</a>
                     <a href="verification.html" class="hover:text-cyan-400 transition-colors duration-300">Verifications</a>
@@ -75,7 +74,6 @@
                 <div id="admin-top-nav" class="hidden admin-desktop-nav items-center space-x-6 text-slate-100" role="tablist" aria-label="Admin navigation">
                     <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
-                    <button type="button" class="admin-tab admin-nav-link" data-tab="courses" role="tab" aria-selected="false">Training Courses</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="users" role="tab" aria-selected="false">Users</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="verifications" role="tab" aria-selected="false">Verifications</button>
                     <button type="button" class="admin-tab admin-nav-link inline-flex items-center gap-1.5" data-tab="chat" role="tab" aria-selected="false"><span>Chat</span><span id="nav-chat-unread" class="chat-nav-badge hidden">0</span></button>
@@ -125,7 +123,6 @@
             <!-- Normal public mobile drawer (shown on Admin Login page) -->
             <div id="public-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-2 text-slate-100 mobile-menu-panel">
                 <a href="index.html" class="block py-2 hover:text-cyan-400">Home</a>
-                <a href="training.html" class="block py-2 hover:text-cyan-400">Training</a>
                 <a href="internships.html" class="block py-2 hover:text-cyan-400">Internships</a>
                 <a href="intern-portal.html" class="block py-2 hover:text-cyan-400">Intern Portal</a>
                 <a href="verification.html" class="block py-2 hover:text-cyan-400">Verifications</a>
@@ -136,7 +133,6 @@
             <div id="admin-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-1 text-slate-100 mobile-menu-panel">
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Dashboard</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="courses">Training Courses</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="users">Users</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="verifications">Verifications</button>
                 <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="chat">Chat</button>
@@ -209,7 +205,6 @@
                         </div>
                         <div class="dash-quick-actions">
                             <button type="button" id="dash-add-track" class="btn btn-primary">+ Add Internship</button>
-                            <button type="button" id="dash-add-course" class="btn btn-ghost">+ Add Course</button>
                             <button type="button" id="dash-open-settings" class="btn btn-ghost">Site Settings</button>
                             <button type="button" id="admin-refresh-btn" class="btn btn-ghost">Refresh</button>
                         </div>
@@ -224,14 +219,6 @@
                             </div>
                             <p class="stat-value" id="stat-tracks">0</p>
                             <p class="dash-kpi-sub" id="stat-tracks-sub">0 total configured</p>
-                        </div>
-                        <div class="dash-kpi-card accent-blue">
-                            <div class="dash-kpi-top">
-                                <span class="stat-label">Training Courses</span>
-                                <span class="dash-kpi-tag">Catalog</span>
-                            </div>
-                            <p class="stat-value" id="stat-courses">0</p>
-                            <p class="dash-kpi-sub" id="stat-courses-sub">0 total configured</p>
                         </div>
                         <div class="dash-kpi-card accent-emerald">
                             <div class="dash-kpi-top">
@@ -300,7 +287,7 @@
                             <div class="dash-card-head">
                                 <div>
                                     <h3 class="dash-card-title">Catalog by Category</h3>
-                                    <p class="dash-card-sub">Active internships &amp; training courses</p>
+                                    <p class="dash-card-sub">Active internship courses</p>
                                 </div>
                             </div>
                             <div id="dash-category-bars" class="dash-bars-list"></div>
@@ -350,31 +337,6 @@
                             </thead>
                             <tbody id="tracks-tbody">
                                 <tr><td colspan="4" class="admin-empty">Loading tracks...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- Courses -->
-                <section id="tab-courses" class="admin-panel">
-                    <div class="admin-panel-head">
-                        <h2 class="text-lg font-bold text-white">Training Courses</h2>
-                        <button type="button" id="courses-add-btn" class="btn btn-primary">+ Add Course</button>
-                    </div>
-                    <div class="admin-table-wrap">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>Title</th>
-                                    <th>Category</th>
-                                    <th>Duration</th>
-                                    <th>Fee (PKR)</th>
-                                    <th>Status</th>
-                                    <th class="admin-col-actions">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="courses-tbody">
-                                <tr><td colspan="6" class="admin-empty">Loading courses...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -905,22 +867,6 @@
                     <input type="text" id="item-category" class="admin-input" list="category-suggestions" placeholder="e.g. AI & Data">
                     <datalist id="category-suggestions"></datalist>
                 </div>
-                <div id="item-course-fields">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label for="item-duration" class="admin-label">Duration (weeks)</label>
-                            <input type="number" id="item-duration" class="admin-input" min="1" max="52">
-                        </div>
-                        <div>
-                            <label for="item-price" class="admin-label">Discounted Fee (PKR)</label>
-                            <input type="number" id="item-price" class="admin-input" min="0" step="1">
-                        </div>
-                        <div>
-                            <label for="item-original-price" class="admin-label">Original Fee (PKR)</label>
-                            <input type="number" id="item-original-price" class="admin-input" min="0" step="1">
-                        </div>
-                    </div>
-                </div>
                 <div>
                     <label for="item-image" class="admin-label">Image URL</label>
                     <input type="text" id="item-image" class="admin-input" list="image-suggestions" placeholder="images/img-ai.webp">
@@ -1005,7 +951,6 @@
                         <label for="cert-type" class="admin-label">Program Type</label>
                         <select id="cert-type" class="admin-input">
                             <option value="internship">Internship</option>
-                            <option value="training">Training Course</option>
                         </select>
                     </div>
                 </div>
@@ -1062,6 +1007,6 @@
 
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=11"></script>
+    <script src="js/admin.js?v=12"></script>
 </body>
 </html>

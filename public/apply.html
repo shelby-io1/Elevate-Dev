@@ -59,7 +59,6 @@
                 </button>
                 <div class="hidden md:flex space-x-6 text-slate-100">
                     <a href="index.html" id="nav-home" class="hover:text-cyan-400 transition-colors duration-300">Home</a>
-                    <a href="training.html" id="nav-careers" class="hover:text-cyan-400 transition-colors duration-300">Training</a>
                     <a href="internships.html" id="nav-internships" class="hover:text-cyan-400 transition-colors duration-300">Internships</a>
                     <a href="intern-portal.html" id="nav-offer-letter" class="hover:text-cyan-400 transition-colors duration-300">Intern Portal</a>
                     <a href="verification.html" id="nav-verification" class="hover:text-cyan-400 transition-colors duration-300">Verifications</a>
@@ -69,7 +68,6 @@
 
             <div id="mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-2 text-slate-100 mobile-menu-panel">
                 <a href="index.html" id="nav-home-mobile" class="block py-2 hover:text-cyan-400">Home</a>
-                <a href="training.html" id="nav-careers-mobile" class="block py-2 hover:text-cyan-400">Training</a>
                 <a href="internships.html" id="nav-internships-mobile" class="block py-2 hover:text-cyan-400">Internships</a>
                 <a href="intern-portal.html" id="nav-offer-letter-mobile" class="block py-2 hover:text-cyan-400">Intern Portal</a>
                 <a href="verification.html" id="nav-verification-mobile" class="block py-2 hover:text-cyan-400">Verifications</a>
@@ -119,10 +117,6 @@
             <div id="program-picker" class="hidden">
                 <h1 class="text-3xl font-bold text-white mb-2">Apply Now</h1>
                 <p class="text-slate-400 mb-8">Choose the program you'd like to apply for.</p>
-                <div class="flex gap-2 mb-6">
-                    <button id="tab-internship" class="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-500 text-slate-950">Internships</button>
-                    <button id="tab-training" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 text-slate-300 border border-slate-700">Training Programs</button>
-                </div>
                 <div id="picker-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
 
@@ -168,7 +162,6 @@
                             <li><a href="index.html" id="footer-apply-home" class="text-gray-400 hover:text-cyan-400 transition-colors">Home</a></li>
                             <li><a href="verification.html" id="footer-apply-verification" class="text-gray-400 hover:text-cyan-400 transition-colors">Verification</a></li>
                             <li><a href="internships.html" id="footer-apply-internships" class="text-gray-400 hover:text-cyan-400 transition-colors">Internships</a></li>
-                            <li><a href="training.html" id="footer-apply-careers" class="text-gray-400 hover:text-cyan-400 transition-colors">Training Programs</a></li>
                         </ul>
                     </div>
 
@@ -210,7 +203,7 @@
 
     <script>
         const params = new URLSearchParams(window.location.search);
-        let type = params.get('type') === 'training' ? 'training' : 'internship';
+        let type = 'internship';
         const title = (params.get('title') || '').trim();
 
         const $ = (id) => document.getElementById(id);
@@ -277,36 +270,20 @@
             }
 
             const tracks = catalog.data.tracks || [];
-            const courses = catalog.data.courses || [];
-
-            const trackMatch = findMatch(tracks, 'internship');
-            const courseMatch = findMatch(courses, 'training');
-            const chosen = type === 'training' ? courseMatch || trackMatch : trackMatch || courseMatch;
+            const chosen = findMatch(tracks, 'internship');
 
             if (chosen) {
-                const isCourse = courses.includes(chosen);
-                type = isCourse ? 'training' : 'internship';
+                type = 'internship';
                 $('apply-loading').classList.add('hidden');
                 $('single-program').classList.remove('hidden');
 
-                $('sp-badge').textContent = isCourse ? 'Training Program' : 'Internship';
+                $('sp-badge').textContent = 'Internship';
                 $('sp-title').textContent = chosen.title;
                 $('sp-desc').textContent = chosen.description || '';
                 $('sp-meta').innerHTML = '';
-                if (chosen.duration_weeks) {
-                    $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.duration_weeks} weeks</span>`);
-                }
-                $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.category || ''}</span>`);
-
-                if (chosen.price_pkr) {
-                    $('sp-price').classList.remove('hidden');
-                    $('sp-price').innerHTML = isCourse
-                        ? `Course Fee: <strong class="text-white">PKR ${Number(chosen.price_pkr).toLocaleString()}</strong>${chosen.original_price_pkr ? ` <span class="line-through text-slate-600">PKR ${Number(chosen.original_price_pkr).toLocaleString()}</span>` : ''}`
-                        : `Program Fee: <strong class="text-white">PKR ${Number(chosen.price_pkr).toLocaleString()}</strong>`;
-                }
+                $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.category || 'Internship'}</span>`);
 
                 $('sp-submit').onclick = async () => {
-                    // Check auth first
                     const me = await apiGet('/api/auth/me');
                     if (!me || !me.user) {
                         const qs = new URLSearchParams({ next: window.location.pathname + window.location.search });
@@ -316,15 +293,12 @@
                     const btn = $('sp-submit');
                     btn.disabled = true;
                     btn.textContent = 'Submitting...';
-                    const payload = isCourse
-                        ? { type: 'training', courseId: chosen.id }
-                        : { type: 'internship', trackId: chosen.id };
-                    const { status, body } = await apiPost('/api/applications', payload);
+                    const { status, body } = await apiPost('/api/applications', { type: 'internship', trackId: chosen.id });
                     if (status === 200 && body.success) {
                         showMessage(true, 'Application submitted successfully! Our team will review it shortly.');
                         btn.textContent = 'Submitted';
                     } else if (status === 409) {
-                        showMessage(false, body.error || 'You have already applied for this program.');
+                        showMessage(false, body.error || 'You have already applied for this internship.');
                         btn.textContent = 'Apply for this Program';
                         btn.disabled = false;
                     } else {
@@ -334,19 +308,10 @@
                     }
                 };
             } else {
-                // Picker view
                 $('apply-loading').classList.add('hidden');
                 $('program-picker').classList.remove('hidden');
-                $('tab-internship').onclick = () => { type = 'internship'; renderPicker(tracks, 'internship'); setTab('internship'); };
-                $('tab-training').onclick = () => { type = 'training'; renderPicker(courses, 'training'); setTab('training'); };
-                renderPicker(type === 'training' ? courses : tracks, type);
-                setTab(type);
+                renderPicker(tracks, 'internship');
             }
-        }
-
-        function setTab(active) {
-            $('tab-internship').className = 'px-4 py-2 rounded-xl text-sm ' + (active === 'internship' ? 'font-semibold bg-cyan-500 text-slate-950' : 'font-medium bg-slate-800 text-slate-300 border border-slate-700');
-            $('tab-training').className = 'px-4 py-2 rounded-xl text-sm ' + (active === 'training' ? 'font-semibold bg-cyan-500 text-slate-950' : 'font-medium bg-slate-800 text-slate-300 border border-slate-700');
         }
 
         init();

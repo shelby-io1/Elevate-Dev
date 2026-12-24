@@ -51,11 +51,8 @@ app.get('/api/health', (req, res) => {
 
 app.get('/api/catalogs', async (req, res) => {
   try {
-    const [tracks, courses] = await Promise.all([
-      query('SELECT * FROM internship_tracks WHERE is_active = true ORDER BY category, title'),
-      query('SELECT * FROM courses WHERE is_active = true ORDER BY category, title'),
-    ]);
-    res.json({ success: true, data: { tracks: tracks.rows, courses: courses.rows } });
+    const tracks = await query('SELECT * FROM internship_tracks WHERE is_active = true ORDER BY category, title');
+    res.json({ success: true, data: { tracks: tracks.rows, courses: [] } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -68,6 +65,10 @@ app.get('/api/pages', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+app.get(/^\/training(\.html)?(\/.*)?$/i, (req, res) => {
+  res.redirect(302, '/internships.html');
 });
 
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));

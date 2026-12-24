@@ -6,42 +6,25 @@ const router = Router();
 
 router.post('/', authRequired, async (req, res) => {
   try {
-    const { type, trackId, courseId, message } = req.body || {};
-    if (!type || !['internship', 'training'].includes(type)) {
-      return res.status(400).json({ error: 'Invalid application type' });
+    const { type = 'internship', trackId } = req.body || {};
+    if (type !== 'internship') {
+      return res.status(400).json({ error: 'Only internship applications are available' });
     }
 
-    if (type === 'internship') {
-      if (!trackId) return res.status(400).json({ error: 'Track is required' });
-      const track = await query('SELECT * FROM internship_tracks WHERE id = $1', [trackId]);
-      if (track.rows.length === 0) return res.status(400).json({ error: 'Unknown track' });
-      const existing = await query(
-        'SELECT * FROM applications WHERE user_id = $1 AND type = $2 AND track_id = $3',
-        [req.user.id, type, trackId]
-      );
-      if (existing.rows.length > 0) {
-        return res.status(409).json({ error: 'You have already applied for this internship' });
-      }
-      await query(
-        `INSERT INTO applications (user_id, type, track_id) VALUES ($1,$2,$3)`,
-        [req.user.id, type, trackId]
-      );
-    } else {
-      if (!courseId) return res.status(400).json({ error: 'Course is required' });
-      const course = await query('SELECT * FROM courses WHERE id = $1', [courseId]);
-      if (course.rows.length === 0) return res.status(400).json({ error: 'Unknown course' });
-      const existing = await query(
-        'SELECT * FROM applications WHERE user_id = $1 AND type = $2 AND course_id = $3',
-        [req.user.id, type, courseId]
-      );
-      if (existing.rows.length > 0) {
-        return res.status(409).json({ error: 'You have already applied for this course' });
-      }
-      await query(
-        `INSERT INTO applications (user_id, type, course_id) VALUES ($1,$2,$3)`,
-        [req.user.id, type, courseId]
-      );
+    if (!trackId) return res.status(400).json({ error: 'Track is required' });
+    const track = await query('SELECT * FROM internship_tracks WHERE id = $1', [trackId]);
+    if (track.rows.length === 0) return res.status(400).json({ error: 'Unknown track' });
+    const existing = await query(
+      'SELECT * FROM applications WHERE user_id = $1 AND type = $2 AND track_id = $3',
+      [req.user.id, 'internship', trackId]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'You have already applied for this internship' });
     }
+    await query(
+      `INSERT INTO applications (user_id, type, track_id) VALUES ($1,$2,$3)`,
+      [req.user.id, 'internship', trackId]
+    );
 
     res.json({ success: true, message: 'Application submitted successfully' });
   } catch (err) {

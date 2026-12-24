@@ -456,29 +456,25 @@
 
     async function loadDashboard() {
         try {
-            const [stats, tracksBody, coursesBody, pagesBody, verifBody, usersBody] = await Promise.all([
+            const [stats, tracksBody, pagesBody, verifBody, usersBody] = await Promise.all([
                 api('/api/admin/stats'),
                 api('/api/admin/tracks'),
-                api('/api/admin/courses'),
                 api('/api/admin/pages').catch(() => ({ data: {} })),
                 api('/api/admin/verifications').catch(() => ({ data: [], summary: {} })),
                 api('/api/admin/users').catch(() => ({ data: [], summary: {} })),
             ]);
             const d = stats.data || {};
             state.tracks = tracksBody.data || [];
-            state.courses = coursesBody.data || [];
+            state.courses = [];
             state.pages = pagesBody.data || {};
             state.verifications = verifBody.data || [];
             state.users = usersBody.data || [];
 
             const activeTracks = state.tracks.filter((t) => t.is_active !== false).length;
-            const activeCourses = state.courses.filter((c) => c.is_active !== false).length;
             const unreadTotal = (d.unreadContact || 0) + (d.unreadMessages || 0) + (d.unreadGuestMessages || 0);
 
             $('stat-tracks').textContent = activeTracks;
             if ($('stat-tracks-sub')) $('stat-tracks-sub').textContent = `${state.tracks.length} total configured`;
-            $('stat-courses').textContent = activeCourses;
-            if ($('stat-courses-sub')) $('stat-courses-sub').textContent = `${state.courses.length} total configured`;
             $('stat-interns').textContent = d.activeInterns != null ? d.activeInterns : 0;
             if ($('stat-interns-sub')) $('stat-interns-sub').textContent = `${d.completedInterns || 0} completed`;
             $('stat-pending').textContent = d.pendingApplications != null ? d.pendingApplications : 0;
@@ -494,11 +490,10 @@
 
             renderTrendChart(d.trend7d || []);
             renderStatusDonut(d);
-            renderCategoryBars(state.tracks, state.courses);
+            renderCategoryBars(state.tracks, []);
             renderRecentApplications(d.recentApplications || []);
 
             renderTracks();
-            renderCourses();
             populatePageForms();
             populateHomeEditor();
             renderVerifications(verifBody.summary);
@@ -607,27 +602,19 @@
 
     /* ---------- modal ---------- */
     function openModal(type, item) {
-        state.editing = { type, id: item ? item.id : null };
+        state.editing = { type: 'track', id: item ? item.id : null };
 
-        const isCourse = type === 'course';
-        $('item-course-fields').classList.toggle('hidden', !isCourse);
-        $('admin-modal-title').textContent = isCourse
-            ? (item ? 'Edit Course' : 'Add Course')
-            : (item ? 'Edit Track' : 'Add Track');
+        $('admin-modal-title').textContent = item ? 'Edit Internship Course' : 'Add Internship Course';
 
         $('item-title').value = item ? item.title : '';
         $('item-category').value = item ? (item.category || '') : '';
         $('item-description').value = item ? (item.description || '') : '';
         $('item-image').value = item ? (item.image || '') : '';
         $('item-active').checked = item ? item.is_active !== false : true;
-        $('item-duration').value = item && item.duration_weeks != null ? item.duration_weeks : '';
-        $('item-price').value = item && item.price_pkr != null ? item.price_pkr : '';
-        $('item-original-price').value = item && item.original_price_pkr != null ? item.original_price_pkr : '';
 
         $('admin-item-error').classList.add('hidden');
 
-        const cats = isCourse ? COURSE_CATEGORIES : TRACK_CATEGORIES;
-        $('category-suggestions').innerHTML = cats.map((c) => '<option value="' + escapeHtml(c) + '"></option>').join('');
+        $('category-suggestions').innerHTML = TRACK_CATEGORIES.map((c) => '<option value="' + escapeHtml(c) + '"></option>').join('');
         $('image-suggestions').innerHTML = IMAGE_SUGGESTIONS.map((s) => '<option value="' + escapeHtml(s) + '"></option>').join('');
 
         $('admin-modal-overlay').classList.remove('hidden');
@@ -656,13 +643,8 @@
             image: $('item-image').value.trim(),
             is_active: $('item-active').checked,
         };
-        if (editing.type === 'course') {
-            payload.duration_weeks = $('item-duration').value ? parseInt($('item-duration').value, 10) : null;
-            payload.price_pkr = $('item-price').value ? parseInt($('item-price').value, 10) : null;
-            payload.original_price_pkr = $('item-original-price').value ? parseInt($('item-original-price').value, 10) : null;
-        }
 
-        const path = '/api/admin/' + editing.type + 's' + (editing.id ? '/' + editing.id : '');
+        const path = '/api/admin/tracks' + (editing.id ? '/' + editing.id : '');
         const method = editing.id ? 'PUT' : 'POST';
         const btn = $('admin-item-save');
 
