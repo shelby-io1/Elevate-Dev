@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS mentor_notes (
 CREATE TABLE IF NOT EXISTS messages (
   id          SERIAL PRIMARY KEY,
   intern_id   UUID NOT NULL REFERENCES interns(id) ON DELETE CASCADE,
-  sender_user_id UUID NOT NULL REFERENCES users(id),
+  sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   body        TEXT NOT NULL,
   image_url   TEXT,
   mime_type   TEXT,

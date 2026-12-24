@@ -1,8 +1,17 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { signUp, signIn, signOut } from '../services/neonAuth.js';
 import { getOrCreateUserByAuthId, authRequired, COOKIE_NAME } from '../middleware/auth.js';
 
 const router = Router();
+
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts. Please try again in a few minutes.' },
+});
 
 const COOKIE_OPTS = {
   httpOnly: true,
@@ -22,7 +31,7 @@ function serializeUser(appUser, email) {
   };
 }
 
-router.post('/signup', async (req, res) => {
+router.post('/signup', authLimiter, async (req, res) => {
   try {
     const { name, email, password } = req.body || {};
     if (!name || !email || !password) {
@@ -46,7 +55,7 @@ router.post('/signup', async (req, res) => {
   }
 });
 
-router.post('/signin', async (req, res) => {
+router.post('/signin', authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
@@ -57,8 +66,9 @@ router.post('/signin', async (req, res) => {
     res.json({ user: serializeUser(appUser, user.email), success: true });
   } catch (err) {
     console.error('[auth/signin]', err.message);
-    const msg = /invalid/i.test(err.message || '') ? 'Invalid email or password' : err.message || 'Sign in failed';
-    res.status(err.status === 400 ? 401 : 500).json({ error: msg });
+    const isAuthFailure = err.status === 400 || err.status === 401 || /invalid/i.test(err.message || '');
+    const msg = isAuthFailure ? 'Invalid email or password' : err.message || 'Sign in failed';
+    res.status(isAuthFailure ? 401 : 500).json({ error: msg });
   }
 });
 
