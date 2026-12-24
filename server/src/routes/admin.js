@@ -742,9 +742,17 @@ function toInt(value) {
   return Number.isNaN(n) ? null : n;
 }
 
+let topPickColumnReady = false;
+async function ensureTopPickColumn() {
+  if (topPickColumnReady) return;
+  await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS is_top_pick BOOLEAN NOT NULL DEFAULT false');
+  topPickColumnReady = true;
+}
+
 // --- Internship tracks ---
 contentOnly.get('/tracks', async (req, res) => {
   try {
+    await ensureTopPickColumn();
     const r = await query('SELECT * FROM internship_tracks ORDER BY category, title');
     res.json({ success: true, data: r.rows });
   } catch (err) {
@@ -754,12 +762,21 @@ contentOnly.get('/tracks', async (req, res) => {
 
 contentOnly.post('/tracks', async (req, res) => {
   try {
-    const { title, slug, category, description, image, is_active } = req.body || {};
+    await ensureTopPickColumn();
+    const { title, slug, category, description, image, is_active, is_top_pick } = req.body || {};
     if (!title?.trim()) return res.status(400).json({ error: 'Title is required' });
     const ins = await query(
-      `INSERT INTO internship_tracks (title, slug, category, description, image, is_active)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-      [title.trim(), slugify(slug || title), category?.trim() || 'General', description || '', image || '', is_active === false ? false : true]
+      `INSERT INTO internship_tracks (title, slug, category, description, image, is_active, is_top_pick)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [
+        title.trim(),
+        slugify(slug || title),
+        category?.trim() || 'General',
+        description || '',
+        image || '',
+        is_active === false ? false : true,
+        Boolean(is_top_pick),
+      ]
     );
     res.json({ success: true, data: ins.rows[0] });
   } catch (err) {
@@ -770,13 +787,14 @@ contentOnly.post('/tracks', async (req, res) => {
 
 contentOnly.put('/tracks/:id', async (req, res) => {
   try {
-    const fields = ['title', 'slug', 'category', 'description', 'image', 'is_active'];
+    await ensureTopPickColumn();
+    const fields = ['title', 'slug', 'category', 'description', 'image', 'is_active', 'is_top_pick'];
     const sets = [];
     const vals = [];
     for (const f of fields) {
       if (req.body && Object.prototype.hasOwnProperty.call(req.body, f)) {
         if (f === 'title' && !String(req.body[f]).trim()) return res.status(400).json({ error: 'Title cannot be empty' });
-        vals.push(req.body[f]);
+        vals.push(f === 'is_top_pick' || f === 'is_active' ? Boolean(req.body[f]) : req.body[f]);
         sets.push(`${f} = $${vals.length}`);
       }
     }

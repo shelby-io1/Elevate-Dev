@@ -68,7 +68,9 @@
     let toastTimer = null;
     function toast(message, isError) {
         const el = $('admin-toast');
+        if (!el) return;
         el.textContent = message;
+        el.classList.remove('hidden');
         el.classList.toggle('error', Boolean(isError));
         el.classList.add('show');
         clearTimeout(toastTimer);
@@ -203,6 +205,11 @@
         });
         const settingsTrigger = $('admin-settings-trigger');
         if (settingsTrigger) settingsTrigger.classList.toggle('active', name === 'pages');
+        if (name !== 'pages') {
+            document.querySelectorAll('.admin-settings-item').forEach((item) => {
+                item.classList.remove('active');
+            });
+        }
         document.querySelectorAll('.admin-panel').forEach((p) => {
             p.classList.toggle('active', p.id === 'tab-' + name);
         });
@@ -558,21 +565,53 @@
     function renderTracks() {
         const tbody = $('tracks-tbody');
         if (!state.tracks.length) {
-            tbody.innerHTML = '<tr><td colspan="4" class="admin-empty">No internship tracks yet. Add one to get started.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="admin-empty">No internship tracks yet. Add one to get started.</td></tr>';
             return;
         }
         tbody.innerHTML = state.tracks.map((t) => {
             const badge = t.is_active === false ? '<span class="badge badge-inactive">Hidden</span>' : '<span class="badge badge-active">Active</span>';
             const img = t.image ? '<img class="admin-img" src="' + escapeHtml(t.image) + '" alt="" onerror="this.remove()">' : '';
+            const desc = t.description ? '<span class="admin-title-desc">' + escapeHtml(t.description) + '</span>' : '';
+            const cat = t.category ? '<span class="admin-cat-pill">' + escapeHtml(t.category) + '</span>' : '<span class="text-slate-500">-</span>';
+            const starred = t.is_top_pick === true;
+            const starSvg = starred
+                ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>'
+                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
+            const starBtn = '<button type="button" class="admin-star-btn' + (starred ? ' is-starred' : '') + '" data-star-id="' + t.id + '" aria-pressed="' + (starred ? 'true' : 'false') + '" title="' + (starred ? 'Remove from Home Top Picks' : 'Show in Home Top Picks') + '">' + starSvg + '</button>';
             return '<tr>' +
-                '<td><div class="admin-title-wrap">' + img + '<span class="admin-title-cell">' + escapeHtml(t.title) + '</span></div></td>' +
-                '<td class="text-slate-300">' + escapeHtml(t.category) + '</td>' +
+                '<td><div class="admin-title-wrap">' + img + '<div class="admin-title-info"><span class="admin-title-cell">' + escapeHtml(t.title) + '</span>' + desc + '</div></div></td>' +
+                '<td>' + cat + '</td>' +
+                '<td class="admin-col-star">' + starBtn + '</td>' +
                 '<td>' + badge + '</td>' +
                 '<td class="admin-col-actions">' +
                     '<button type="button" class="admin-action-btn" data-edit-type="track" data-edit-id="' + t.id + '">Edit</button> ' +
                     '<button type="button" class="admin-action-btn danger" data-del-type="track" data-del-id="' + t.id + '" data-del-title="' + escapeHtml(t.title) + '">Delete</button>' +
                 '</td></tr>';
         }).join('');
+    }
+
+    async function toggleTopPick(id, btn) {
+        const track = state.tracks.find((t) => String(t.id) === String(id));
+        if (!track) return;
+        const nextVal = !(track.is_top_pick === true);
+        if (btn) btn.disabled = true;
+        try {
+            const res = await api('/api/admin/tracks/' + track.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_top_pick: nextVal }),
+            });
+            if (res.data) {
+                Object.assign(track, res.data);
+            } else {
+                track.is_top_pick = nextVal;
+            }
+            renderTracks();
+            toast(nextVal ? '"' + track.title + '" added to Home Top Picks' : '"' + track.title + '" removed from Home Top Picks');
+        } catch (err) {
+            if (btn) btn.disabled = false;
+            toast('Failed to update Top Pick: ' + err.message, true);
+        }
     }
 
     /* ---------- courses ---------- */
@@ -611,6 +650,7 @@
         $('item-description').value = item ? (item.description || '') : '';
         $('item-image').value = item ? (item.image || '') : '';
         $('item-active').checked = item ? item.is_active !== false : true;
+        if ($('item-top-pick')) $('item-top-pick').checked = item ? item.is_top_pick === true : false;
 
         $('admin-item-error').classList.add('hidden');
 
@@ -642,6 +682,7 @@
             description: $('item-description').value.trim(),
             image: $('item-image').value.trim(),
             is_active: $('item-active').checked,
+            is_top_pick: $('item-top-pick') ? $('item-top-pick').checked : false,
         };
 
         const path = '/api/admin/tracks' + (editing.id ? '/' + editing.id : '');
@@ -681,6 +722,11 @@
 
     function bindActions() {
         document.addEventListener('click', (e) => {
+            const starBtn = e.target.closest('[data-star-id]');
+            if (starBtn) {
+                toggleTopPick(Number(starBtn.getAttribute('data-star-id')), starBtn);
+                return;
+            }
             const editBtn = e.target.closest('[data-edit-type]');
             if (editBtn) {
                 const type = editBtn.getAttribute('data-edit-type');

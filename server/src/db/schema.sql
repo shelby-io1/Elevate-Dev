@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS internship_tracks (
   description  TEXT NOT NULL DEFAULT '',
   image        TEXT,
   is_active    BOOLEAN NOT NULL DEFAULT true,
+  is_top_pick  BOOLEAN NOT NULL DEFAULT false,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

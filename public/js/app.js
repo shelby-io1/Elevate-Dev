@@ -1814,10 +1814,12 @@
             const tracks = data.tracks || [];
             const courses = data.courses || [];
 
+            const topTracks = tracks.filter((t) => t.is_top_pick === true);
+            const featuredTracks = topTracks.length ? topTracks : tracks.slice(0, 3);
             const topProgramsEl = document.querySelector('#all-programs .home-programs-slider');
             if (topProgramsEl) {
-                topProgramsEl.innerHTML = tracks.length
-                    ? tracks.slice(0, 3).map(renderHomeInternshipCard).join('')
+                topProgramsEl.innerHTML = featuredTracks.length
+                    ? featuredTracks.map(renderHomeInternshipCard).join('')
                     : renderEmptyCatalogCard('No internship programs published yet. Check back soon!');
             }
 

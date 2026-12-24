@@ -637,13 +637,15 @@ function startChatPolling() {
 
 // ---------- Init ----------
 async function init() {
+  if (!$('ol-search') && !$('ol-result')) return;
   setupPortalChat();
 
   const { status, body } = await apiGet('/api/auth/me');
   if (status === 200 && body.user) {
     portalUser = body.user;
     currentPortalEmail = body.user.email;
-    $('ol-email-input').value = body.user.email;
+    const emailInput = $('ol-email-input');
+    if (emailInput) emailInput.value = body.user.email;
     await loadDashboard();
     startChatPolling();
     loadChatMessages();

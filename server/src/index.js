@@ -49,8 +49,13 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, app: 'ElevateDev', time: new Date().toISOString() });
 });
 
+let catalogTopPickReady = false;
 app.get('/api/catalogs', async (req, res) => {
   try {
+    if (!catalogTopPickReady) {
+      await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS is_top_pick BOOLEAN NOT NULL DEFAULT false');
+      catalogTopPickReady = true;
+    }
     const tracks = await query('SELECT * FROM internship_tracks WHERE is_active = true ORDER BY category, title');
     res.json({ success: true, data: { tracks: tracks.rows, courses: [] } });
   } catch (err) {
