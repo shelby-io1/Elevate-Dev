@@ -1,10 +1,8 @@
-# ElevateDev — Internship & Training Platform
+# ElevateDev — Virtual Internship Platform
 
-> **up leveling your tech career** — Mentor-led virtual internships, hands-on training courses, and verified, real-world outcomes that hiring teams trust.
+> **Up leveling your tech career** — Structured virtual internships, real-world project milestones, verified certificates, and a full-featured Admin & Intern Portal.
 
-ElevateDev is a full-stack web platform (a Decodelab-style clone) that pairs learners worldwide with structured **internship tracks** and **training courses**, mentor check-ins, live projects, and verifiable credentials (certificates, offer letters, letters of recommendation, invoices).
-
-The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads its catalog **live from the database** via `/api/catalogs`, with a hardcoded fallback for offline/static hosting. A Node/Express backend powers authentication, applications, the intern portal, and a login-gated **Admin Portal**.
+ElevateDev is a full-stack web platform backed by **Node.js / Express**, **Neon Postgres**, and **NeonAuth**. The public site loads internship courses, Top Picks, site content, and payment methods **live from PostgreSQL** via `/api/catalogs` and `/api/pages`, while a login-gated **Admin Portal** and approval-gated **Intern Portal** manage the complete lifecycle from application and payment verification to offer letters and verified certificates.
 
 ---
 
@@ -21,9 +19,10 @@ The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads
   - [4. Rebuild styles (optional)](#4-rebuild-styles-optional)
   - [5. Run the server](#5-run-the-server)
 - [Public Pages](#public-pages)
+- [Application & Approval Flow](#application--approval-flow)
 - [Admin Portal](#admin-portal)
   - [Promoting an admin](#promoting-an-admin)
-  - [Managing tracks & courses](#managing-tracks--courses)
+  - [Managing Internship Courses & Top Picks](#managing-internship-courses--top-picks)
 - [API Reference](#api-reference)
 - [Database Schema](#database-schema)
 - [Scripts](#scripts)
@@ -35,30 +34,32 @@ The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads
 ## Features
 
 **For learners (public site)**
-- Browse **internship tracks** and **training courses** grouped by category
-- Track/course cards render **live from the database** (`GET /api/catalogs`) with a static fallback
-- Apply to internships or training programs
-- Verify certificates online by student ID
-- Contact form and a guest chat widget
+- Browse **Internship Courses** grouped by category (`GET /api/catalogs`) and **Top Picks** on the Home page (curated by admins via star toggle)
+- Inspect detailed course overviews and apply directly to any selected track
+- **Guided Application & Payment Proof flow**: view course price (`price_pkr`) and admin-configured payment methods, upload a payment screenshot, and create/verify an applicant account in one step
+- Verify certificates online by Certificate / Student ID (`/verification.html`)
+- Contact form and real-time Support Chat widget
 
-**For interns (intern portal)**
-- Personal dashboard with progress, milestones, and checkpoints
-- Chat/messaging with mentors (text + images)
-- Download **offer letter**, **certificate**, **letter of recommendation (LOR)**, and **invoice** PDFs (generated with PDFKit)
+**For interns (Intern Portal — approval-gated)**
+- Locked until an admin approves the applicant's payment and application
+- Personal dashboard with progress tracker, weekly project milestones, and checkpoints
+- Direct chat with Support/Admin (text + image attachments)
+- Download server-generated **Offer Letter**, **Certificate**, **Letter of Recommendation (LOR)**, and **Invoice** PDFs (PDFKit)
 
-**For admins / mentors (Admin Portal)**
-- Login-gated dashboard at `/admin` (visible to admins only)
-- **Overview stats** — active tracks/courses, total interns, pending applications
-- Full **CRUD for internship tracks and courses** (add / edit / hide / delete)
-  - Deleting a record that is still referenced soft-hides it (`is_active = false`)
-  - Changes appear on the public site instantly (no rebuild)
-- Manage applications, interns, checkpoints, notes, announcements, resources, messages, and contact inquiries
+**For admins (Admin Portal — `admin` role only)**
+- Login-gated, mobile-responsive dashboard at `/admin` with unified top-right profile + mobile navigation menu
+- **Dashboard**: live KPI cards, 7-day signup/application trend chart, application status breakdown donut, catalog category bars, and recent applications feed
+- **Internship Courses**: full CRUD with per-course **Price (PKR)**, **Top Pick** star toggle (controls what shows in Home **Top Picks**), active/hidden status, and safe soft-hiding when referenced
+- **Applications**: live pending badge, status filters, full-size **Payment Screenshot** lightbox viewer, and one-click **Approve** / **Reject** (approval auto-creates the intern record, Student ID, projects, and Offer Letter PDF)
+- **Users**: search, role/status filters (`student` / `admin`), enable/disable accounts, and CSV export
+- **Verifications**: issue, edit, approve, revoke, delete, and live-test certificates
+- **Chat**: unified real-time inbox for **Support Guests** and **Interns** with mobile master–detail navigation
+- **Site Settings**: live CMS editors for **Home Page** (Outcomes, Perspective, Testimonials, FAQs), **About Us**, **Our Team**, **Contact Us**, **Privacy Policy**, and **Payment Details** (configurable payment methods & instructions)
 
 **Platform plumbing**
-- Auth via **NeonAuth** (managed Better Auth) with JWT/JWKS verification
-- Role-based access: `student`, `mentor`, `admin`
-- PDF generation for official documents
-- Server-generated PDFs served from `/api/files/...`
+- Authentication via **NeonAuth** (managed Better Auth) with session cookies and JWKS-verified JWTs
+- Role-based access control: `student` and `admin`
+- Server-side PDF generation (PDFKit) and payment/chat image storage served via `/api/files/...`
 
 ---
 
@@ -66,13 +67,13 @@ The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads
 
 | Layer       | Technology |
 |-------------|------------|
-| Frontend    | Static HTML/CSS/JS, **Tailwind CSS 3** (`tailwindcss` CLI build) |
+| Frontend    | Static HTML/CSS/JS, **Tailwind CSS 3** (`tailwindcss` CLI build), responsive mobile-first CSS |
 | Backend     | **Node.js + Express 4** (ESM) |
 | Database    | **Neon Postgres** (`pg` pool, SSL) |
-| Auth        | **NeonAuth** (managed Better Auth) — email/password sign-up/sign-in, session cookies, JWKS-verified JWTs |
+| Auth        | **NeonAuth** (managed Better Auth) — email/password sign-up/sign-in, `httpOnly` session cookies, JWKS-verified JWTs |
 | PDFs        | **PDFKit** |
 | Security    | Helmet, cookie-parser, express-rate-limit, dotenv |
-| Hosting     | Any static host for `public/` + Node host for `server/` |
+| Hosting     | Static host for `public/` + Node host for `server/` (or single Express deployment) |
 
 ---
 
@@ -80,52 +81,54 @@ The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads
 
 ```
 .
-├── public/                          # Static frontend (served by Express, deployable as-is)
+├── public/                          # Static frontend (served by Express)
 │   ├── css/
-│   │   ├── tailwind.css             # Generated build (see npm run build:css)
-│   │   ├── style.css                # Site-wide custom styles (glass cards, hero, backgrounds)
-│   │   ├── admin.css                # Admin portal styles
-│   │   └── portal.css               # Intern portal styles
+│   │   ├── tailwind.css             # Compiled Tailwind CSS build (npm run build:css)
+│   │   ├── style.css                # Site-wide custom styles (glass cards, hero, responsive layouts)
+│   │   ├── admin.css                # Admin Portal styles (desktop + mobile cards/chat/menu)
+│   │   └── portal.css               # Intern Portal styles
 │   ├── js/
-│   │   ├── app.js                   # Site logic: catalog loader, grids, verification, apply wiring
-│   │   ├── admin.js                 # Admin Portal: auth gate, tabs, CRUD, modal, toast
-│   │   ├── home.js                  # Home animations + Explore-section admin link injection
-│   │   ├── page-router.js           # Smart link routing (.html / clean URLs / hash anchors)
-│   │   ├── portal.js                # Intern portal logic
-│   │   ├── verification.js          # Certificate verification logic
-│   │   ├── apply-wiring.js          # Application form wiring
-│   │   ├── chat-widget.js           # Guest chat widget
-│   │   └── security.js              # Anti-dev-tools / copy protection (site-wide)
-│   ├── images/                      # Static assets
-│   └── *.html                       # index, internships, training, apply, login, register,
+│   │   ├── app.js                   # Catalog loader, Home Top Picks, info views, verification
+│   │   ├── admin.js                 # Admin Portal: auth gate, analytics, tracks, applications, users, chat, CMS
+│   │   ├── home.js                  # Home particle field, stat counters, footer admin link
+│   │   ├── page-router.js           # Clean URL & hash navigation helper
+│   │   ├── portal.js                # Intern Portal: approval-gated login, dashboard, chat, PDF downloads
+│   │   ├── verification.js          # Certificate verification lookup
+│   │   ├── apply-wiring.js          # Apply button routing
+│   │   ├── chat-widget.js           # Public Support Chat widget
+│   │   └── security.js              # Client-side hardening
+│   ├── images/                      # Static assets & course cards
+│   └── *.html                       # index, internships, apply, login, register,
 │                                    #   verification, intern-portal, admin, about, team,
-│                                    #   contact, privacy, site.webmanifest
+│                                    #   contact, privacy
 ├── server/
 │   ├── .env                         # Local config — GITIGNORED, never commit
 │   ├── package.json
-│   ├── data/                        # Generated PDFs — GITIGNORED
+│   ├── data/                        # Generated PDFs & uploaded payment/chat images — GITIGNORED
 │   └── src/
-│       ├── index.js                 # Express app: middleware, route mounting, static, fallbacks
+│       ├── index.js                 # Express app: middleware, route mounting, /api/catalogs, /api/pages, static
 │       ├── config/db.js             # pg Pool + query() helper
-│       ├── middleware/auth.js       # Session/JWT auth, role guards
+│       ├── middleware/auth.js       # Session/JWT auth & requireRole('admin') guards
 │       ├── routes/
 │       │   ├── auth.js              # /api/auth (signup, signin, signout, me)
-│       │   ├── admin.js             # /api/admin (stats, users, applications, interns, docs, catalog CRUD)
-│       │   ├── applications.js      # /api/applications
-│       │   ├── portal.js            # /api/portal (dashboard, messages, documents)
-│       │   ├── verification.js      # /api/verify (certificate verification)
+│       │   ├── admin.js             # /api/admin (stats, tracks, applications, users, verifications, chat, pages)
+│       │   ├── applications.js      # /api/applications (payment proof upload + applicant account creation)
+│       │   ├── portal.js            # /api/portal (approval-gated dashboard, messages, PDFs)
+│       │   ├── verification.js      # /api/verify (certificate verification & PDF)
 │       │   ├── contact.js           # /api/contact
-│       │   └── chat.js              # /api/chat (guest chat widget)
+│       │   └── chat.js              # /api/chat (guest support chat)
 │       ├── services/
-│       │   ├── neonAuth.js          # NeonAuth API client (sign-up/in/out, sessions, password reset)
+│       │   ├── neonAuth.js          # NeonAuth API client
+│       │   ├── pages.js             # Site Settings & Payment Details persistence (site_settings)
+│       │   ├── verifications.js     # Certificate verification table & ID generator
 │       │   └── pdf.js               # PDFKit generators (offer letter, certificate, LOR, invoice)
 │       └── db/
-│           ├── schema.sql           # Full database schema
+│           ├── schema.sql           # Full PostgreSQL schema
 │           ├── init.js              # Apply schema (npm run db:init)
-│           ├── seed.js              # Seed tracks + courses (npm run db:seed)
+│           ├── seed.js              # Seed initial internship courses (npm run db:seed)
 │           ├── promote-admin.js     # Promote a user to admin (npm run db:admin)
-│           └── tests/               # Dev/test scripts (connection, API, flows)
-├── tailwind.config.js               # Tailwind content scan + theme overrides
+│           └── tests/               # Dev/test scripts
+├── tailwind.config.js               # Tailwind content scan + theme config
 ├── tailwind.src.css                 # Tailwind input source
 └── package.json                     # Root scripts (Tailwind build)
 ```
@@ -137,16 +140,16 @@ The public site is a **static, SEO-friendly frontend** (Tailwind CSS) that loads
 ### Prerequisites
 
 - **Node.js 18+** (uses native `fetch`)
-- A **Neon Postgres** database (free tier works)
-- A **NeonAuth** instance configured with your Neon project (email/password auth enabled)
+- A **Neon Postgres** database
+- A **NeonAuth** instance configured with email/password authentication
 
 ### 1. Configure environment
 
-Create `server/.env` (already present locally; it is gitignored). Required variables:
+Create `server/.env` (gitignored):
 
 ```env
 # --- Database (Neon PostgreSQL) ---
-DATABASE_URL=postgresql://user:password@your-azure-endpoint.neon.tech/neondb?sslmode=require
+DATABASE_URL=postgresql://user:password@your-endpoint.neon.tech/neondb?sslmode=require
 
 # --- NeonAuth (Managed Better Auth) ---
 NEON_AUTH_URL=https://<project>.neonauth.<region>.aws.neon.tech/<db>/auth
@@ -166,12 +169,7 @@ SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 EMAIL_FROM="ElevateDev <no-reply@elevatedev.pk>"
-
-# --- Optional ---
-DEBUG=0
 ```
-
-> The NeonAuth API also accepts a client API key if your instance uses one — see `server/src/services/neonAuth.js`.
 
 ### 2. Install dependencies
 
@@ -180,7 +178,7 @@ DEBUG=0
 cd server
 npm install
 
-# Frontend tooling (Tailwind CLI) — run from repo root
+# Frontend tooling (Tailwind CLI) — from repo root
 cd ..
 npm install
 ```
@@ -190,16 +188,16 @@ npm install
 ```bash
 cd server
 
-# Apply the schema (idempotent)
+# Apply schema.sql (idempotent)
 npm run db:init
 
-# Seed internship tracks + training courses
+# Seed initial internship tracks
 npm run db:seed
 ```
 
 ### 4. Rebuild styles (optional)
 
-Any new Tailwind utility classes used in `public/**` must be compiled:
+If you add new Tailwind utility classes to `public/**`, rebuild `public/css/tailwind.css`:
 
 ```bash
 npm run build:css
@@ -209,7 +207,7 @@ npm run build:css
 
 ```bash
 cd server
-npm start        # or: npm run dev (auto-restart on changes)
+npm start        # or: npm run dev (auto-restart with node --watch)
 ```
 
 Open **http://localhost:3000**.
@@ -220,49 +218,47 @@ Open **http://localhost:3000**.
 
 | Route | Page | Notes |
 |-------|------|-------|
-| `/` | Home | Hero, internship + training sections, Explore-section footer |
-| `/internships.html` | Internships | Track cards rendered from `/api/catalogs` (fallback: hardcoded) |
-| `/training.html` | Training Courses | Course cards rendered from `/api/catalogs` (fallback: hardcoded) |
-| `/apply.html` | Apply | Application form (`?type=internship` / `?type=training`) |
-| `/login.html`, `/register.html` | Auth | NeonAuth email/password |
-| `/verification.html` | Verify | Certificate verification |
-| `/intern-portal.html` | Intern Portal | Dashboard, messages, documents |
-| `/admin` | Admin Portal | Login-gated dashboard (admin-only) |
-| `/about.html`, `/team.html`, `/contact.html`, `/privacy.html` | Company pages | |
+| `/` | Home | Hero, **Top Picks** (starred courses), **Internships We Offer**, Outcomes, Testimonials, FAQs |
+| `/internships.html` | Internships | All active internship courses from `/api/catalogs` |
+| `/apply.html` | Apply | Course fee, admin-configured payment methods, screenshot upload, and applicant account popup |
+| `/intern-portal.html` | Intern Portal | Approval-gated dashboard, project milestones, chat, and PDF documents |
+| `/verification.html` | Verifications | Public certificate verification by ID |
+| `/login.html`, `/register.html` | Auth | Email/password authentication |
+| `/admin` | Admin Portal | Login-gated dashboard (`admin` role only) |
+| `/about.html`, `/team.html`, `/contact.html`, `/privacy.html` | Company pages | Editable via Admin **Site Settings** |
 
-Clean URLs (`/internships`, `/login`, `/admin`, ...) are served by the Express SPA fallback for the known pages.
+---
+
+## Application & Approval Flow
+
+1. A visitor selects an internship course (directly via **Apply Now** or from the course's `i` info view) and lands on `/apply.html?type=internship&title=...`.
+2. The page displays the course's **Price (PKR)** and all enabled **Payment Methods** configured in **Admin → Site Settings → Payment Details**.
+3. The applicant uploads a **payment screenshot** (via **Browse Screenshot**) and optionally enters a transaction reference.
+4. Clicking **Continue & Submit Application** opens the **Applicant Account** popup asking for **Full Name, Email, and Password** (or existing account credentials).
+5. The application is stored as `pending` with the uploaded screenshot. Before admin approval, attempting to sign in to `/intern-portal.html` is blocked with a pending-approval notice.
+6. In **Admin → Applications**, an admin inspects the full-size payment screenshot and clicks **Approve** (which creates the intern record, Student ID, project milestones, and Offer Letter PDF) or **Reject**.
+7. Once approved, the student signs in to `/intern-portal.html` with their email and password to access their dashboard.
 
 ---
 
 ## Admin Portal
 
-The **Admin Portal** lives at `/admin` (`public/admin.html`).
-
-- It is linked from the **Explore** section of the footer on the public site (opens in a new tab).
-- Visiting it while logged out shows a **sign-in form**; after signing in, the dashboard appears on that page.
-- Non-admin accounts see an **Access Restricted** screen.
-- The dashboard has three tabs: **Overview**, **Internship Tracks**, and **Training Courses**, plus add/edit/delete via a modal form.
+The **Admin Portal** lives at `/admin` (`public/admin.html`) and is restricted strictly to `role = 'admin'`.
 
 ### Promoting an admin
 
-All signups default to `role = 'student'`. Promote a user to admin with:
+All new signups default to `role = 'student'`. Promote a user to admin with:
 
 ```bash
 cd server
 npm run db:admin -- admin@elevatedev.pk
 ```
 
-The user must have signed up (or signed in) once so their `neon_auth` / `users` record exists. After promotion, sign in and the portal unlocks.
+### Managing Internship Courses & Top Picks
 
-### Managing tracks & courses
-
-- **Internship Tracks** → drives the cards on `/internships.html` (`GET /api/catalogs`).
-- **Training Courses** → drives the cards on `/training.html`.
-
-Fields: `title`, `category`, `description`, `image` (URL), `is_active` (visible on site). Courses additionally have `duration_weeks`, `price_pkr`, and `original_price_pkr`.
-
-- Deleting a track/course that is **not** referenced removes it.
-- Deleting one that **is** referenced (e.g. by an application) soft-hides it (`is_active = false`) so historical records stay intact.
+- **Price (PKR)**: Set or update each course's registration fee directly inside the Add / Edit Internship Course modal (`price_pkr`).
+- **Top Pick (`★`)**: Click the star toggle in any course row (or check **Top Pick** in the modal) to control which courses appear in the **Top Picks** section on the Home page (`is_top_pick`).
+- **Safe deletion**: Deleting a course that has no references removes it; deleting a course referenced by applications or interns soft-hides it (`is_active = false`).
 
 ---
 
@@ -278,79 +274,66 @@ All JSON APIs are mounted under `/api`.
 | POST | `/api/auth/signout` | required | Clears session |
 | GET | `/api/auth/me` | required | Current user `{ id, authId, email, name, role }` |
 
-### Catalog (public)
+### Public Catalog & Pages — `index.js`
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/catalogs` | — | Active tracks + courses: `{ tracks, courses }` |
+| GET | `/api/catalogs` | — | Active internship courses (`price_pkr`, `is_top_pick`, etc.) |
+| GET | `/api/pages` | — | CMS content for `home`, `about`, `team`, `contact`, `privacy`, and `payment` |
 | GET | `/api/health` | — | Health check |
-
-### Admin — `admin.js` (admin + mentor, unless noted)
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/admin/stats` | admin/mentor | Overview counters |
-| GET | `/api/admin/users` | admin/mentor | User list (search) |
-| GET | `/api/admin/applications` | admin/mentor | Applications |
-| POST | `/api/admin/applications/:id/decide` | admin/mentor | Approve/reject → creates intern + projects |
-| GET | `/api/admin/interns` · `/api/admin/interns/:id` | admin/mentor | Intern list / detail |
-| POST | `/api/admin/interns/:id/checkpoint` · `/notes` | admin/mentor | Update checkpoint / add note |
-| POST | `/api/admin/announcements` · `/resources` | admin/mentor | Create announcement / resource |
-| GET | `/api/admin/contact-messages` | admin/mentor | Contact form messages |
-| GET/POST | `/api/admin/messages`, `/guest-messages` | admin/mentor | Messaging |
-| POST | `/api/admin/interns/:id/offer-letter` · `/certificate` · `/lor` · `/invoice` | admin/mentor | Issue PDF documents |
-| **GET/POST** | `/api/admin/tracks` · `/api/admin/tracks/:id` (PUT/DELETE) | **admin only** | **Internship track CRUD** |
-| **GET/POST** | `/api/admin/courses` · `/api/admin/courses/:id` (PUT/DELETE) | **admin only** | **Training course CRUD** |
 
 ### Applications — `applications.js`
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/api/applications` | required | Submit application `{ type, track_id/course_id, ... }` |
+| POST | `/api/applications` | public (credentials in body) | Submit application with required payment screenshot + applicant account `{ trackId, paymentScreenshot, paymentMethod, paymentReference, name, email, password }` |
 | GET | `/api/applications/mine` | required | Current user's applications |
 
 ### Portal — `portal.js`
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/portal/dashboard` · `/intern` | required | Dashboard / intern profile |
-| GET/POST | `/api/portal/messages` · `/read` | required | Intern↔mentor chat |
-| GET | `/api/portal/certificate` · `/offer-letter` · `/lor` · `/invoice` | required | Download PDF documents |
+| GET | `/api/portal/dashboard` · `/intern` | required (approved intern) | Returns intern dashboard or pending/rejected status gate |
+| GET/POST | `/api/portal/messages` · `/read` | required | Intern ↔ Admin chat |
+| GET | `/api/portal/certificate` · `/offer-letter` · `/lor` · `/invoice` | required | Download generated PDFs |
 
-### Verification — `verification.js`
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/verify/?student_id=...` | — | Verify a certificate by student ID |
-| GET | `/api/verify/certificate?student_id=...` | — | Download the certificate PDF |
-
-### Contact & Chat
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/api/contact` | — | Contact form |
-| POST | `/api/chat/onboard` · `/send` | — | Guest chat |
-| GET | `/api/chat/messages` · POST `/read` · `/ping` | — | Guest chat polling |
-
-### Files
+### Admin — `admin.js` (all routes `admin` only)
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/files/:name` | Generated PDFs (offer letter, certificate, LOR, invoice) |
+| GET | `/api/admin/stats` | Dashboard KPIs, 7-day trend, recent applications |
+| GET/PUT | `/api/admin/profile` | Admin profile |
+| GET/POST/PUT/DELETE | `/api/admin/tracks` · `/api/admin/tracks/:id` | Internship course CRUD (`price_pkr`, `is_top_pick`, `is_active`) |
+| GET | `/api/admin/applications` | List applications with payment screenshot URLs & summary |
+| POST | `/api/admin/applications/:id/decide` | Approve or reject application (`approve` creates intern + offer letter) |
+| GET/PATCH | `/api/admin/users` · `/users/:id/role` · `/users/:id/status` | User directory, role (`student`/`admin`), enable/disable |
+| GET/POST/PUT/DELETE | `/api/admin/verifications` | Certificate verification records CRUD |
+| GET/PUT | `/api/admin/pages` · `/api/admin/pages/:slug` | Site Settings & Payment Details CMS (`home`, `about`, `team`, `contact`, `privacy`, `payment`) |
+| GET/POST | `/api/admin/interns` · `/messages` · `/guest-messages` | Intern management & unified chat inbox |
+
+### Verification, Contact, Chat & Files
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/verify/?student_id=...` · `/api/verify/certificate` | Public certificate lookup & PDF download |
+| POST | `/api/contact` | Contact form submission |
+| POST/GET | `/api/chat/onboard` · `/send` · `/messages` · `/read` | Guest support chat |
+| GET | `/api/files/:name` | Generated PDFs and uploaded payment/chat images |
 
 ---
 
 ## Database Schema
 
-All tables live in the public schema; auth users are referenced from `neon_auth.user`.
+All application tables live in the `public` schema; auth accounts are referenced from `neon_auth.user`.
 
 | Table | Purpose |
 |-------|---------|
-| `users` | App users with `role` (`student`/`mentor`/`admin`), profile, `status` |
-| `internship_tracks` | Internship programs (title, slug, category, description, image, `is_active`) |
-| `courses` | Training programs (+ `duration_weeks`, `price_pkr`, `original_price_pkr`) |
-| `applications` | Internship/training applications (`pending`/`approved`/`rejected`) |
-| `interns` | Accepted interns — cohorts, milestones, document statuses, verification links |
-| `intern_projects` | 4 project milestones per intern (locked → submitted → approved) |
-| `intern_checkpoints` | Checklist items per intern |
-| `certificates` / `offer_letters` / `lor_documents` | Issued PDF documents (with `certificate_id` for verification) |
-| `announcements` / `resources` / `mentor_notes` | Mentor/admin content |
-| `messages` / `guest_messages` | Intern-mentor chat + guest widget chat |
-| `contact_messages` | Contact form submissions |
-| `site_settings` | Key/value site config |
+| `users` | App users with `role` (`student` / `admin`), profile fields, `status` |
+| `internship_tracks` | Internship courses (`title`, `slug`, `category`, `description`, `image`, `price_pkr`, `is_active`, `is_top_pick`) |
+| `applications` | Course applications (`status`, `payment_screenshot_url`, `payment_method`, `payment_reference`) |
+| `interns` | Approved interns — cohort, Student ID, milestones, document statuses |
+| `intern_projects` | 4 weekly project milestones per intern |
+| `intern_checkpoints` | Progress checklist items per intern |
+| `certificates` / `offer_letters` / `lor_documents` | Issued PDF documents |
+| `announcements` / `resources` | Intern announcements & learning resources |
+| `messages` / `guest_messages` | Intern chat & public Support Chat messages |
+| `contact_messages` | Contact form inquiries |
+| `site_settings` | Key/value JSON storage for Site Settings & Payment Details |
 
 ---
 
@@ -364,34 +347,31 @@ All tables live in the public schema; auth users are referenced from `neon_auth.
 ### Server (`cd server`)
 | Command | Description |
 |---------|-------------|
-| `npm start` | Run the server |
+| `npm start` | Run the Express server |
 | `npm run dev` | Run with auto-restart (`node --watch`) |
 | `npm run db:init` | Apply `schema.sql` |
-| `npm run db:seed` | Seed internship tracks + training courses (idempotent) |
-| `npm run db:admin -- <email>` | Promote a user to admin |
+| `npm run db:seed` | Seed initial internship courses (idempotent) |
+| `npm run db:admin -- <email>` | Promote a user to `admin` |
 
 ---
 
 ## Deployment Notes
 
-1. **Frontend**: `public/` is fully static. Deploy to any static host (Netlify, Vercel, GitHub Pages) — catalog cards fall back to hardcoded data when `/api/catalogs` is unreachable.
-2. **Backend**: deploy `server/` to a Node host (Render, Railway, Fly.io, a VPS). Set `NODE_ENV=production` and `APP_ORIGIN` to the deployed origin (this also enables `secure` cookies).
-3. **Database**: create a Neon project, run `npm run db:init` then `npm run db:seed`, and set `DATABASE_URL` on the host.
-4. **Auth**: point `NEON_AUTH_URL` / `NEON_AUTH_JWKS_URL` / `NEON_AUTH_ORIGIN` at your NeonAuth instance and allow your app origin there.
-5. **Email**: configure SMTP vars if you want transactional email.
-6. **Admin**: after launch, run `npm run db:admin -- <email>` to promote the first admin, then use the Admin Portal to manage content.
+1. **Backend & Frontend**: Deploy `server/` alongside `public/` on a Node host (Render, Railway, Fly.io, VPS) with `NODE_ENV=production` and `APP_ORIGIN` set to your domain.
+2. **Database**: Provision a Neon Postgres database, set `DATABASE_URL`, and run `npm run db:init` (and optionally `npm run db:seed`).
+3. **Auth**: Configure `NEON_AUTH_URL`, `NEON_AUTH_JWKS_URL`, and `NEON_AUTH_ORIGIN` and allow your production origin in NeonAuth.
+4. **First Admin**: Sign up once, then run `npm run db:admin -- <your-email>` to unlock `/admin`. Configure your payment methods in **Site Settings → Payment Details** and set prices on each internship course.
 
 ---
 
 ## Security Notes
 
-- `server/.env` and `server/data/` are **gitignored** — never commit secrets.
-- Passwords never touch the app: NeonAuth handles sign-up/sign-in; the app only stores an `auth_id` reference.
-- Session is a signed, httpOnly, sameSite cookie (`edev_session`); API access is verified against NeonAuth JWKS.
-- Admin content endpoints (`/api/admin/tracks`, `/api/admin/courses`) are **admin-only** via `requireRole('admin')`.
-- `/admin` is hidden from search engines (`noindex`) and gates access client- and server-side.
-- Rate limits apply on contact/chat/verification endpoints.
-- Change `SESSION_SECRET` in production.
+- `server/.env` and `server/data/` are **gitignored** — never commit secrets or uploaded user files.
+- Passwords are handled exclusively by NeonAuth; the app stores only an `auth_id` reference.
+- Sessions use signed `httpOnly`, `sameSite: lax` cookies (`edev_session`) verified against NeonAuth JWKS.
+- All `/api/admin/*` endpoints enforce `authRequired` + `requireRole('admin')`.
+- Rate limiting is enabled on authentication, contact, chat, and verification endpoints.
+- Always set a strong `SESSION_SECRET` in production.
 
 ---
 
