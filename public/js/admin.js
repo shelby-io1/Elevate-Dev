@@ -17,6 +17,8 @@
         editingCertId: null,
         users: [],
         userFilter: { search: '', role: '', status: '' },
+        applications: [],
+        appFilter: '',
         homeDraft: null,
         chat: {
             guests: [],
@@ -175,6 +177,7 @@
         team: 'Our Team',
         contact: 'Contact Us',
         privacy: 'Privacy Policy',
+        payment: 'Payment Details',
     };
 
     function closeSettingsMenu() {
@@ -232,6 +235,7 @@
         const heading = $('site-settings-heading');
         if (heading) heading.textContent = 'Site Settings — ' + (PAGE_LABELS[slug] || slug);
         closeSettingsMenu();
+        closeProfileMenu();
         closeMobileNav();
     }
 
@@ -240,6 +244,7 @@
             tab.addEventListener('click', () => {
                 activateMainTab(tab.getAttribute('data-tab'));
                 closeSettingsMenu();
+                closeProfileMenu();
                 closeMobileNav();
             });
         });
@@ -463,12 +468,13 @@
 
     async function loadDashboard() {
         try {
-            const [stats, tracksBody, pagesBody, verifBody, usersBody] = await Promise.all([
+            const [stats, tracksBody, pagesBody, verifBody, usersBody, appsBody] = await Promise.all([
                 api('/api/admin/stats'),
                 api('/api/admin/tracks'),
                 api('/api/admin/pages').catch(() => ({ data: {} })),
                 api('/api/admin/verifications').catch(() => ({ data: [], summary: {} })),
                 api('/api/admin/users').catch(() => ({ data: [], summary: {} })),
+                api('/api/admin/applications' + (state.appFilter ? '?status=' + encodeURIComponent(state.appFilter) : '')).catch(() => ({ data: [], summary: {} })),
             ]);
             const d = stats.data || {};
             state.tracks = tracksBody.data || [];
@@ -476,6 +482,7 @@
             state.pages = pagesBody.data || {};
             state.verifications = verifBody.data || [];
             state.users = usersBody.data || [];
+            state.applications = appsBody.data || [];
 
             const activeTracks = state.tracks.filter((t) => t.is_active !== false).length;
             const unreadTotal = (d.unreadContact || 0) + (d.unreadMessages || 0) + (d.unreadGuestMessages || 0);
@@ -503,8 +510,10 @@
             renderTracks();
             populatePageForms();
             populateHomeEditor();
+            populatePaymentEditor();
             renderVerifications(verifBody.summary);
             renderUsers(usersBody.summary);
+            renderApplications(appsBody.summary);
             loadChatThreads();
         } catch (err) {
             toast('Failed to load dashboard: ' + err.message, true);
@@ -565,7 +574,7 @@
     function renderTracks() {
         const tbody = $('tracks-tbody');
         if (!state.tracks.length) {
-            tbody.innerHTML = '<tr><td colspan="5" class="admin-empty">No internship tracks yet. Add one to get started.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">No internship tracks yet. Add one to get started.</td></tr>';
             return;
         }
         tbody.innerHTML = state.tracks.map((t) => {
@@ -573,17 +582,22 @@
             const img = t.image ? '<img class="admin-img" src="' + escapeHtml(t.image) + '" alt="" onerror="this.remove()">' : '';
             const desc = t.description ? '<span class="admin-title-desc">' + escapeHtml(t.description) + '</span>' : '';
             const cat = t.category ? '<span class="admin-cat-pill">' + escapeHtml(t.category) + '</span>' : '<span class="text-slate-500">-</span>';
+            const priceNum = Number(t.price_pkr || 0);
+            const priceHtml = priceNum > 0
+                ? '<span class="font-semibold text-emerald-300 whitespace-nowrap">PKR ' + priceNum.toLocaleString('en-US') + '</span>'
+                : '<span class="text-slate-400">Free</span>';
             const starred = t.is_top_pick === true;
             const starSvg = starred
                 ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>'
                 : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
             const starBtn = '<button type="button" class="admin-star-btn' + (starred ? ' is-starred' : '') + '" data-star-id="' + t.id + '" aria-pressed="' + (starred ? 'true' : 'false') + '" title="' + (starred ? 'Remove from Home Top Picks' : 'Show in Home Top Picks') + '">' + starSvg + '</button>';
             return '<tr>' +
-                '<td><div class="admin-title-wrap">' + img + '<div class="admin-title-info"><span class="admin-title-cell">' + escapeHtml(t.title) + '</span>' + desc + '</div></div></td>' +
-                '<td>' + cat + '</td>' +
-                '<td class="admin-col-star">' + starBtn + '</td>' +
-                '<td>' + badge + '</td>' +
-                '<td class="admin-col-actions">' +
+                '<td class="admin-cell-primary"><div class="admin-title-wrap">' + img + '<div class="admin-title-info"><span class="admin-title-cell">' + escapeHtml(t.title) + '</span>' + desc + '</div></div></td>' +
+                '<td data-label="Category">' + cat + '</td>' +
+                '<td data-label="Price">' + priceHtml + '</td>' +
+                '<td class="admin-col-star" data-label="Top Pick">' + starBtn + '</td>' +
+                '<td data-label="Status">' + badge + '</td>' +
+                '<td class="admin-col-actions" data-label="Actions">' +
                     '<button type="button" class="admin-action-btn" data-edit-type="track" data-edit-id="' + t.id + '">Edit</button> ' +
                     '<button type="button" class="admin-action-btn danger" data-del-type="track" data-del-id="' + t.id + '" data-del-title="' + escapeHtml(t.title) + '">Delete</button>' +
                 '</td></tr>';
@@ -647,6 +661,7 @@
 
         $('item-title').value = item ? item.title : '';
         $('item-category').value = item ? (item.category || '') : '';
+        if ($('item-price')) $('item-price').value = item && item.price_pkr != null ? item.price_pkr : '';
         $('item-description').value = item ? (item.description || '') : '';
         $('item-image').value = item ? (item.image || '') : '';
         $('item-active').checked = item ? item.is_active !== false : true;
@@ -676,9 +691,11 @@
             return;
         }
 
+        const rawPrice = $('item-price') ? Number($('item-price').value) : 0;
         const payload = {
             title,
             category: $('item-category').value.trim(),
+            price_pkr: Number.isFinite(rawPrice) && rawPrice > 0 ? Math.round(rawPrice) : 0,
             description: $('item-description').value.trim(),
             image: $('item-image').value.trim(),
             is_active: $('item-active').checked,
@@ -765,6 +782,7 @@
                 if (!$('admin-modal-overlay').classList.contains('hidden')) closeModal();
                 if ($('admin-profile-overlay') && !$('admin-profile-overlay').classList.contains('hidden')) closeProfileModal();
                 if ($('admin-cert-overlay') && !$('admin-cert-overlay').classList.contains('hidden')) closeCertModal();
+                if ($('admin-proof-overlay') && !$('admin-proof-overlay').classList.contains('hidden')) closeProofModal();
                 closeProfileMenu();
                 closeSettingsMenu();
                 closeMobileNav();
@@ -813,13 +831,13 @@
                 ? '<button type="button" class="admin-action-btn" data-verif-toggle-id="' + escapeHtml(c.id) + '" data-verif-next="revoked">Revoke</button> '
                 : '<button type="button" class="admin-action-btn" data-verif-toggle-id="' + escapeHtml(c.id) + '" data-verif-next="valid">Approve</button> ';
             return '<tr>' +
-                '<td><span class="verif-id-badge">' + escapeHtml(c.certificate_id) + '</span></td>' +
-                '<td><div class="font-semibold text-white">' + escapeHtml(c.full_name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(c.email || '—') + '</div></td>' +
-                '<td><div class="text-slate-200">' + escapeHtml(c.program) + '</div><div class="text-xs text-slate-400 capitalize">' + escapeHtml(c.program_type || 'internship') + '</div></td>' +
-                '<td class="text-slate-300">' + escapeHtml(issueDt) + '</td>' +
-                '<td class="text-slate-300">' + (c.verify_count || 0) + '</td>' +
-                '<td><span class="badge ' + badgeClass + '">' + escapeHtml(st) + '</span></td>' +
-                '<td class="admin-col-actions">' +
+                '<td class="admin-cell-primary"><span class="verif-id-badge">' + escapeHtml(c.certificate_id) + '</span></td>' +
+                '<td data-label="Recipient"><div class="font-semibold text-white">' + escapeHtml(c.full_name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(c.email || '—') + '</div></td>' +
+                '<td data-label="Program"><div class="text-slate-200">' + escapeHtml(c.program) + '</div><div class="text-xs text-slate-400 capitalize">' + escapeHtml(c.program_type || 'internship') + '</div></td>' +
+                '<td class="text-slate-300" data-label="Issued">' + escapeHtml(issueDt) + '</td>' +
+                '<td class="text-slate-300" data-label="Lookups">' + (c.verify_count || 0) + '</td>' +
+                '<td data-label="Status"><span class="badge ' + badgeClass + '">' + escapeHtml(st) + '</span></td>' +
+                '<td class="admin-col-actions" data-label="Actions">' +
                     pdfBtn +
                     toggleAction +
                     '<button type="button" class="admin-action-btn" data-verif-edit="' + escapeHtml(c.id) + '">Edit</button> ' +
@@ -1217,7 +1235,6 @@
         if (summary) {
             if ($('users-stat-total')) $('users-stat-total').textContent = summary.total ?? 0;
             if ($('users-stat-students')) $('users-stat-students').textContent = summary.students ?? 0;
-            if ($('users-stat-mentors')) $('users-stat-mentors').textContent = summary.mentors ?? 0;
             if ($('users-stat-admins')) $('users-stat-admins').textContent = summary.admins ?? 0;
             if ($('users-stat-disabled')) $('users-stat-disabled').textContent = summary.disabled ?? 0;
         }
@@ -1240,17 +1257,16 @@
                 ? '<span class="text-xs text-slate-500">Current Admin</span>'
                 : '<button type="button" class="admin-action-btn ' + (isDisabled ? '' : 'danger') + '" data-user-status-id="' + escapeHtml(u.id) + '" data-user-next="' + (isDisabled ? 'active' : 'disabled') + '">' + (isDisabled ? 'Enable' : 'Disable') + '</button>';
             return '<tr>' +
-                '<td><div class="admin-title-wrap"><span class="chat-thread-avatar ' + (u.role === 'admin' ? 'intern' : '') + '">' + escapeHtml(init) + '</span><div class="min-w-0"><div class="font-semibold text-white truncate">' + escapeHtml(name) + '</div><div class="text-xs text-slate-400 truncate">' + escapeHtml(u.email || '') + '</div></div></div></td>' +
-                '<td><div class="text-slate-200 text-xs">' + escapeHtml(u.phone || '—') + '</div><div class="text-xs text-slate-400">' + escapeHtml(loc || '—') + '</div></td>' +
-                '<td><select class="user-role-select" data-user-role-id="' + escapeHtml(u.id) + '"' + (isSelf ? ' disabled' : '') + '>' +
+                '<td class="admin-cell-primary"><div class="admin-title-wrap"><span class="chat-thread-avatar ' + (u.role === 'admin' ? 'intern' : '') + '">' + escapeHtml(init) + '</span><div class="min-w-0"><div class="font-semibold text-white truncate">' + escapeHtml(name) + '</div><div class="text-xs text-slate-400 truncate">' + escapeHtml(u.email || '') + '</div></div></div></td>' +
+                '<td data-label="Contact"><div class="text-slate-200 text-xs">' + escapeHtml(u.phone || '—') + '</div><div class="text-xs text-slate-400">' + escapeHtml(loc || '—') + '</div></td>' +
+                '<td data-label="Role"><select class="user-role-select" data-user-role-id="' + escapeHtml(u.id) + '"' + (isSelf ? ' disabled' : '') + '>' +
                     '<option value="student"' + (u.role === 'student' ? ' selected' : '') + '>Student</option>' +
-                    '<option value="mentor"' + (u.role === 'mentor' ? ' selected' : '') + '>Mentor</option>' +
                     '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option>' +
                 '</select></td>' +
-                '<td><div class="text-xs text-slate-300">' + (u.applications_count || 0) + ' app(s)</div>' + internMeta + '</td>' +
-                '<td class="text-slate-300 text-xs">' + escapeHtml(joined) + '</td>' +
-                '<td>' + badge + '</td>' +
-                '<td class="admin-col-actions">' + toggleBtn + '</td>' +
+                '<td data-label="Activity"><div class="text-xs text-slate-300">' + (u.applications_count || 0) + ' app(s)</div>' + internMeta + '</td>' +
+                '<td class="text-slate-300 text-xs" data-label="Joined">' + escapeHtml(joined) + '</td>' +
+                '<td data-label="Status">' + badge + '</td>' +
+                '<td class="admin-col-actions" data-label="Actions">' + toggleBtn + '</td>' +
             '</tr>';
         }).join('');
     }
@@ -1436,6 +1452,7 @@
 
     async function openChatThread(thread, silent) {
         state.chat.active = thread;
+        if ($('chat-shell')) $('chat-shell').classList.add('has-active-thread');
         if ($('chat-empty-state')) $('chat-empty-state').classList.add('hidden');
         if ($('chat-active-pane')) $('chat-active-pane').classList.remove('hidden');
         if ($('chat-conv-title')) $('chat-conv-title').textContent = thread.label;
@@ -1467,7 +1484,7 @@
         box.innerHTML = msgs.map((m) => {
             const isOutgoing = kind === 'guest'
                 ? m.sender === 'support'
-                : (m.sender_role === 'admin' || m.sender_role === 'mentor' || m.sender_user_id === state.user?.id);
+                : (m.sender_role === 'admin' || m.sender_user_id === state.user?.id);
             const ts = m.created_at ? new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
             const img = m.image_url ? '<img src="' + escapeHtml(m.image_url) + '" alt="Attachment" onerror="this.remove()">' : '';
             return '<div class="chat-bubble ' + (isOutgoing ? 'outgoing' : 'incoming') + '">' +
@@ -1482,6 +1499,11 @@
     }
 
     function bindChatUi() {
+        if ($('chat-mobile-back')) {
+            $('chat-mobile-back').addEventListener('click', () => {
+                if ($('chat-shell')) $('chat-shell').classList.remove('has-active-thread');
+            });
+        }
         if ($('chat-refresh-btn')) {
             $('chat-refresh-btn').addEventListener('click', () => {
                 loadChatThreads();
@@ -1647,12 +1669,281 @@
         }
     }
 
+    /* ---------- applications ---------- */
+    async function refreshApplications() {
+        try {
+            const qs = state.appFilter ? '?status=' + encodeURIComponent(state.appFilter) : '';
+            const res = await api('/api/admin/applications' + qs);
+            state.applications = res.data || [];
+            renderApplications(res.summary);
+        } catch (err) {
+            toast('Failed to load applications: ' + err.message, true);
+        }
+    }
+
+    function renderApplications(summary) {
+        if (summary) {
+            if ($('apps-stat-total')) $('apps-stat-total').textContent = summary.total ?? 0;
+            if ($('apps-stat-pending')) $('apps-stat-pending').textContent = summary.pending ?? 0;
+            if ($('apps-stat-approved')) $('apps-stat-approved').textContent = summary.approved ?? 0;
+            if ($('apps-stat-rejected')) $('apps-stat-rejected').textContent = summary.rejected ?? 0;
+            const navBadge = $('nav-apps-pending');
+            if (navBadge) {
+                const p = Number(summary.pending || 0);
+                navBadge.textContent = p > 99 ? '99+' : String(p);
+                navBadge.classList.toggle('hidden', p <= 0);
+            }
+        }
+        const tbody = $('apps-tbody');
+        if (!tbody) return;
+        if (!state.applications.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">No applications match the current filter.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = state.applications.map((a) => {
+            const name = a.full_name || a.email?.split('@')[0] || 'Applicant';
+            const course = a.track_title || a.course_title || 'Internship';
+            const dt = a.applied_at ? new Date(a.applied_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+            const st = (a.status || 'pending').toLowerCase();
+            const badgeCls = st === 'approved' ? 'badge-active' : st === 'rejected' ? 'badge-revoked' : 'badge-pending';
+            const payMeta = [a.payment_method, a.payment_reference].filter(Boolean).join(' · ');
+            const proofHtml = a.payment_screenshot_url
+                ? '<button type="button" class="admin-proof-btn" data-proof-app-id="' + escapeHtml(a.id) + '">' +
+                    '<img class="admin-proof-thumb" src="' + escapeHtml(a.payment_screenshot_url) + '" alt="Payment proof">' +
+                    '<span>View</span>' +
+                  '</button>' + (payMeta ? '<div class="text-[11px] text-slate-400 mt-1">' + escapeHtml(payMeta) + '</div>' : '')
+                : '<span class="text-xs text-slate-500">No screenshot</span>';
+            const actionsHtml = st === 'pending'
+                ? '<button type="button" class="admin-action-btn approve" data-app-decide="approve" data-app-id="' + escapeHtml(a.id) + '">Approve</button> ' +
+                  '<button type="button" class="admin-action-btn danger" data-app-decide="reject" data-app-id="' + escapeHtml(a.id) + '">Reject</button>'
+                : '<span class="text-xs text-slate-500 capitalize">' + escapeHtml(st) + '</span>';
+            return '<tr>' +
+                '<td class="admin-cell-primary"><div class="font-semibold text-white">' + escapeHtml(name) + '</div><div class="text-xs text-slate-400">' + escapeHtml(a.email || '') + '</div></td>' +
+                '<td class="text-slate-200 font-medium" data-label="Course">' + escapeHtml(course) + '</td>' +
+                '<td data-label="Payment">' + proofHtml + '</td>' +
+                '<td class="text-xs text-slate-300 whitespace-nowrap" data-label="Submitted">' + escapeHtml(dt) + '</td>' +
+                '<td data-label="Status"><span class="badge ' + badgeCls + '">' + escapeHtml(st) + '</span></td>' +
+                '<td class="admin-col-actions" data-label="Actions">' + actionsHtml + '</td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    function openProofModal(app) {
+        if (!app || !app.payment_screenshot_url) return;
+        const overlay = $('admin-proof-overlay');
+        if (!overlay) return;
+        const name = app.full_name || app.email || 'Applicant';
+        const course = app.track_title || app.course_title || 'Internship';
+        const payMeta = [app.payment_method, app.payment_reference].filter(Boolean).join(' · ');
+        $('proof-modal-title').textContent = 'Payment Proof — ' + name;
+        $('proof-modal-meta').textContent = course + (app.email ? ' · ' + app.email : '') + (payMeta ? ' · ' + payMeta : '');
+        $('proof-modal-img').src = app.payment_screenshot_url;
+        $('proof-modal-open').href = app.payment_screenshot_url;
+        const actions = $('proof-modal-actions');
+        if ((app.status || '').toLowerCase() === 'pending') {
+            actions.innerHTML =
+                '<button type="button" class="admin-action-btn approve" data-app-decide="approve" data-app-id="' + escapeHtml(app.id) + '">Approve Application</button>' +
+                '<button type="button" class="admin-action-btn danger" data-app-decide="reject" data-app-id="' + escapeHtml(app.id) + '">Reject</button>';
+        } else {
+            actions.innerHTML = '<span class="badge ' + (app.status === 'approved' ? 'badge-active' : 'badge-revoked') + '">' + escapeHtml(app.status || '') + '</span>';
+        }
+        overlay.classList.remove('hidden');
+    }
+
+    function closeProofModal() {
+        const overlay = $('admin-proof-overlay');
+        if (overlay) overlay.classList.add('hidden');
+    }
+
+    async function decideApplication(id, action, btn) {
+        if (action === 'reject' && !window.confirm('Reject this application? The applicant will not get Intern Portal access.')) return;
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = action === 'approve' ? 'Approving...' : 'Rejecting...';
+        }
+        try {
+            const res = await api('/api/admin/applications/' + encodeURIComponent(id) + '/decide', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action }),
+            });
+            closeProofModal();
+            toast(res.message || (action === 'approve' ? 'Application approved' : 'Application rejected'));
+            await loadDashboard();
+        } catch (err) {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = action === 'approve' ? 'Approve' : 'Reject';
+            }
+            toast(err.message || 'Action failed', true);
+        }
+    }
+
+    function bindApplicationsUi() {
+        if ($('apps-edit-payment-btn')) {
+            $('apps-edit-payment-btn').addEventListener('click', () => activateSitePage('payment'));
+        }
+        if ($('apps-refresh-btn')) {
+            $('apps-refresh-btn').addEventListener('click', refreshApplications);
+        }
+        if ($('admin-proof-close')) {
+            $('admin-proof-close').addEventListener('click', closeProofModal);
+        }
+        if ($('admin-proof-overlay')) {
+            $('admin-proof-overlay').addEventListener('click', (e) => {
+                if (e.target === $('admin-proof-overlay')) closeProofModal();
+            });
+        }
+        document.addEventListener('click', (e) => {
+            const pill = e.target.closest('[data-app-status]');
+            if (pill) {
+                document.querySelectorAll('[data-app-status]').forEach((b) => b.classList.remove('active'));
+                pill.classList.add('active');
+                state.appFilter = pill.getAttribute('data-app-status') || '';
+                refreshApplications();
+                return;
+            }
+            const proofBtn = e.target.closest('[data-proof-app-id]');
+            if (proofBtn) {
+                const id = proofBtn.getAttribute('data-proof-app-id');
+                const app = state.applications.find((x) => String(x.id) === String(id));
+                openProofModal(app);
+                return;
+            }
+            const decBtn = e.target.closest('[data-app-decide]');
+            if (decBtn) {
+                decideApplication(decBtn.getAttribute('data-app-id'), decBtn.getAttribute('data-app-decide'), decBtn);
+            }
+        });
+    }
+
+    /* ---------- payment details settings ---------- */
+    let paymentMethodsDraft = [];
+
+    function populatePaymentEditor() {
+        const pay = state.pages.payment || {};
+        if ($('pay-heading')) $('pay-heading').value = pay.heading || 'Complete Payment & Upload Proof';
+        if ($('pay-instructions')) $('pay-instructions').value = pay.instructions || '';
+        paymentMethodsDraft = Array.isArray(pay.methods)
+            ? pay.methods.map((m) => ({
+                name: m.name || '',
+                account_number: m.account_number || '',
+                account_title: m.account_title || '',
+                note: m.note || '',
+                enabled: m.enabled !== false,
+            }))
+            : [];
+        renderPaymentMethodsList();
+    }
+
+    function renderPaymentMethodsList() {
+        const box = $('pay-methods-list');
+        if (!box) return;
+        if (!paymentMethodsDraft.length) {
+            box.innerHTML = '<div class="dash-empty">No payment methods configured yet. Click "+ Add Payment Method" above.</div>';
+            return;
+        }
+        box.innerHTML = paymentMethodsDraft.map((m, idx) =>
+            '<div class="home-edit-row space-y-3" data-pay-idx="' + idx + '">' +
+                '<div class="flex items-center justify-between flex-wrap gap-2">' +
+                    '<label class="admin-check">' +
+                        '<input type="checkbox" data-pay-field="enabled"' + (m.enabled !== false ? ' checked' : '') + '>' +
+                        '<span class="font-semibold text-white">Method #' + (idx + 1) + ' (Enabled)</span>' +
+                    '</label>' +
+                    '<button type="button" class="admin-action-btn danger" data-pay-remove="' + idx + '">Remove</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                    '<div>' +
+                        '<label class="admin-label">Method Name *</label>' +
+                        '<input type="text" class="admin-input" data-pay-field="name" value="' + escapeHtml(m.name) + '" placeholder="e.g. JazzCash, EasyPaisa, Meezan Bank" required>' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="admin-label">Account Number / IBAN *</label>' +
+                        '<input type="text" class="admin-input font-mono" data-pay-field="account_number" value="' + escapeHtml(m.account_number) + '" placeholder="e.g. 0300-0000000 or PK00 MEZN ...">' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="admin-label">Account Title</label>' +
+                        '<input type="text" class="admin-input" data-pay-field="account_title" value="' + escapeHtml(m.account_title) + '" placeholder="e.g. ElevateDev Tech">' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="admin-label">Short Note</label>' +
+                        '<input type="text" class="admin-input" data-pay-field="note" value="' + escapeHtml(m.note) + '" placeholder="e.g. Send screenshot with Transaction ID">' +
+                    '</div>' +
+                '</div>' +
+            '</div>'
+        ).join('');
+    }
+
+    function syncPaymentDraftFromDom() {
+        const rows = document.querySelectorAll('#pay-methods-list [data-pay-idx]');
+        paymentMethodsDraft = Array.from(rows).map((row) => ({
+            name: row.querySelector('[data-pay-field="name"]')?.value.trim() || '',
+            account_number: row.querySelector('[data-pay-field="account_number"]')?.value.trim() || '',
+            account_title: row.querySelector('[data-pay-field="account_title"]')?.value.trim() || '',
+            note: row.querySelector('[data-pay-field="note"]')?.value.trim() || '',
+            enabled: Boolean(row.querySelector('[data-pay-field="enabled"]')?.checked),
+        }));
+    }
+
+    function bindPaymentEditorUi() {
+        if ($('pay-add-method-btn')) {
+            $('pay-add-method-btn').addEventListener('click', () => {
+                syncPaymentDraftFromDom();
+                paymentMethodsDraft.push({ name: '', account_number: '', account_title: '', note: '', enabled: true });
+                renderPaymentMethodsList();
+            });
+        }
+        document.addEventListener('click', (e) => {
+            const rm = e.target.closest('[data-pay-remove]');
+            if (!rm) return;
+            syncPaymentDraftFromDom();
+            const idx = Number(rm.getAttribute('data-pay-remove'));
+            paymentMethodsDraft.splice(idx, 1);
+            renderPaymentMethodsList();
+        });
+        const form = $('payment-settings-form');
+        if (form) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                syncPaymentDraftFromDom();
+                const validMethods = paymentMethodsDraft.filter((m) => m.name);
+                if (!validMethods.length) {
+                    toast('Add at least one payment method with a name', true);
+                    return;
+                }
+                const btn = $('pay-save-btn');
+                if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+                try {
+                    const payload = {
+                        heading: $('pay-heading')?.value.trim() || 'Complete Payment & Upload Proof',
+                        instructions: $('pay-instructions')?.value.trim() || '',
+                        methods: validMethods,
+                    };
+                    const res = await api('/api/admin/pages/payment', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    state.pages.payment = res.data || payload;
+                    populatePaymentEditor();
+                    toast('Payment details saved');
+                } catch (err) {
+                    toast(err.message || 'Failed to save payment details', true);
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Save Payment Details'; }
+                }
+            });
+        }
+    }
+
     function boot() {
         bindTabs();
         bindLoginForm();
         bindActions();
+        bindApplicationsUi();
         bindPageForms();
         bindHomeEditorUi();
+        bindPaymentEditorUi();
         bindUsersUi();
         bindProfileUi();
         bindVerificationsUi();

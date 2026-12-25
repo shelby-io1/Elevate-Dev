@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="images/logo.svg">
     <link rel="stylesheet" href="css/tailwind.css?v=2">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/admin.css?v=11">
+    <link rel="stylesheet" href="css/admin.css?v=15">
     <script src="js/security.js?v=1"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,6 +74,7 @@
                 <div id="admin-top-nav" class="hidden admin-desktop-nav items-center space-x-6 text-slate-100" role="tablist" aria-label="Admin navigation">
                     <button type="button" class="admin-tab admin-nav-link active" data-tab="overview" role="tab" aria-selected="true">Dashboard</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="tracks" role="tab" aria-selected="false">Internship Courses</button>
+                    <button type="button" class="admin-tab admin-nav-link inline-flex items-center gap-1.5" data-tab="applications" role="tab" aria-selected="false"><span>Applications</span><span id="nav-apps-pending" class="chat-nav-badge hidden">0</span></button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="users" role="tab" aria-selected="false">Users</button>
                     <button type="button" class="admin-tab admin-nav-link" data-tab="verifications" role="tab" aria-selected="false">Verifications</button>
                     <button type="button" class="admin-tab admin-nav-link inline-flex items-center gap-1.5" data-tab="chat" role="tab" aria-selected="false"><span>Chat</span><span id="nav-chat-unread" class="chat-nav-badge hidden">0</span></button>
@@ -88,26 +89,42 @@
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="team" role="menuitem">Our Team</button>
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="contact" role="menuitem">Contact Us</button>
                             <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="privacy" role="menuitem">Privacy Policy</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="payment" role="menuitem">Payment Details</button>
                         </div>
                     </div>
                 </div>
 
                 <div id="admin-session-bar" class="relative flex items-center gap-3 shrink-0 hidden">
-                    <button id="admin-mobile-toggle" class="md:hidden mobile-menu-btn" aria-label="Toggle admin menu" aria-expanded="false" aria-controls="admin-mobile-menu">
-                        <span class="hamburger-lines" aria-hidden="true">
+                    <button id="admin-profile-trigger" type="button" class="admin-profile-btn" aria-haspopup="true" aria-expanded="false" aria-label="Admin menu and profile">
+                        <span id="admin-avatar-initials" class="admin-avatar">A</span>
+                        <span class="admin-profile-caret text-xs text-slate-400 pr-0.5">&#9662;</span>
+                        <span class="admin-profile-burger" aria-hidden="true">
                             <span></span>
                             <span></span>
                             <span></span>
                         </span>
                     </button>
-                    <button id="admin-profile-trigger" type="button" class="admin-profile-btn" aria-haspopup="true" aria-expanded="false" aria-label="Admin profile menu">
-                        <span id="admin-avatar-initials" class="admin-avatar">A</span>
-                        <span class="text-xs text-slate-400 pr-0.5">&#9662;</span>
-                    </button>
                     <div id="admin-profile-menu" class="admin-profile-dropdown hidden" role="menu">
                         <div class="admin-profile-header">
                             <p id="admin-user-name" class="text-sm font-semibold text-white truncate">Admin</p>
                             <p id="admin-user-label" class="text-xs text-slate-400 truncate"></p>
+                        </div>
+                        <div class="admin-mobile-nav-group">
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="overview" role="menuitem">Dashboard</button>
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="tracks" role="menuitem">Internship Courses</button>
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="applications" role="menuitem">Applications</button>
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="users" role="menuitem">Users</button>
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="verifications" role="menuitem">Verifications</button>
+                            <button type="button" class="admin-dropdown-item admin-tab" data-tab="chat" role="menuitem">Chat</button>
+                            <div class="admin-dropdown-divider"></div>
+                            <p class="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Site Settings</p>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="home" role="menuitem">Home Page</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="about" role="menuitem">About Us</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="team" role="menuitem">Our Team</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="contact" role="menuitem">Contact Us</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="privacy" role="menuitem">Privacy Policy</button>
+                            <button type="button" class="admin-dropdown-item admin-settings-item" data-page-tab="payment" role="menuitem">Payment Details</button>
+                            <div class="admin-dropdown-divider"></div>
                         </div>
                         <button id="admin-open-profile-btn" type="button" class="admin-dropdown-item" role="menuitem">
                             <span>Profile</span>
@@ -127,23 +144,6 @@
                 <a href="intern-portal.html" class="block py-2 hover:text-cyan-400">Intern Portal</a>
                 <a href="verification.html" class="block py-2 hover:text-cyan-400">Verifications</a>
                 <a href="contact.html" class="block py-2 hover:text-cyan-400">Contact Us</a>
-            </div>
-
-            <!-- Mobile navigation drawer (matches main site) -->
-            <div id="admin-mobile-menu" class="md:hidden hidden container mx-auto mt-3 glass-card rounded-xl px-4 py-3 space-y-1 text-slate-100 mobile-menu-panel">
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="overview">Dashboard</button>
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="tracks">Internship Courses</button>
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="users">Users</button>
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="verifications">Verifications</button>
-                <button type="button" class="admin-tab block w-full text-left py-2 hover:text-cyan-400" data-tab="chat">Chat</button>
-                <div class="pt-2 mt-1 border-t border-slate-700/60">
-                    <p class="text-xs uppercase tracking-wider text-slate-400 mb-1">Site Settings</p>
-                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="home">Home Page</button>
-                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="about">About Us</button>
-                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="team">Our Team</button>
-                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="contact">Contact Us</button>
-                    <button type="button" class="admin-settings-item block w-full text-left py-1.5 pl-3 text-sm hover:text-cyan-400" data-page-tab="privacy">Privacy Policy</button>
-                </div>
             </div>
         </header>
 
@@ -334,13 +334,74 @@
                                 <tr>
                                     <th>Title</th>
                                     <th>Category</th>
+                                    <th>Price</th>
                                     <th class="admin-col-star">Top Pick</th>
                                     <th>Status</th>
                                     <th class="admin-col-actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="tracks-tbody">
-                                <tr><td colspan="5" class="admin-empty">Loading tracks...</td></tr>
+                                <tr><td colspan="6" class="admin-empty">Loading tracks...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Applications Review -->
+                <section id="tab-applications" class="admin-panel space-y-5">
+                    <div class="admin-panel-head">
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Applications &amp; Payment Verification</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Inspect uploaded payment screenshots and approve or reject internship applications. Approved applicants automatically gain Intern Portal access.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="apps-edit-payment-btn" class="btn btn-ghost">Payment Details</button>
+                            <button type="button" id="apps-refresh-btn" class="btn btn-ghost">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div class="verif-stats-grid">
+                        <div class="dash-kpi-card accent-cyan">
+                            <span class="stat-label">Total Applications</span>
+                            <p class="stat-value" id="apps-stat-total">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-amber">
+                            <span class="stat-label">Pending Review</span>
+                            <p class="stat-value" id="apps-stat-pending">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-emerald">
+                            <span class="stat-label">Approved</span>
+                            <p class="stat-value" id="apps-stat-approved">0</p>
+                        </div>
+                        <div class="dash-kpi-card accent-rose">
+                            <span class="stat-label">Rejected</span>
+                            <p class="stat-value" id="apps-stat-rejected">0</p>
+                        </div>
+                    </div>
+
+                    <div class="verif-toolbar">
+                        <div class="verif-filter-pills" role="group" aria-label="Filter applications by status">
+                            <button type="button" class="verif-filter-btn active" data-app-status="">All</button>
+                            <button type="button" class="verif-filter-btn" data-app-status="pending">Pending</button>
+                            <button type="button" class="verif-filter-btn" data-app-status="approved">Approved</button>
+                            <button type="button" class="verif-filter-btn" data-app-status="rejected">Rejected</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Applicant</th>
+                                    <th>Internship Course</th>
+                                    <th>Payment Proof</th>
+                                    <th>Submitted</th>
+                                    <th>Status</th>
+                                    <th class="admin-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="apps-tbody">
+                                <tr><td colspan="6" class="admin-empty">Loading applications...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -365,10 +426,6 @@
                             <span class="stat-label">Students</span>
                             <p class="stat-value" id="users-stat-students">0</p>
                         </div>
-                        <div class="dash-kpi-card accent-emerald">
-                            <span class="stat-label">Mentors</span>
-                            <p class="stat-value" id="users-stat-mentors">0</p>
-                        </div>
                         <div class="dash-kpi-card accent-violet">
                             <span class="stat-label">Admins</span>
                             <p class="stat-value" id="users-stat-admins">0</p>
@@ -385,7 +442,6 @@
                             <div class="verif-filter-pills" role="group" aria-label="Filter by role">
                                 <button type="button" class="verif-filter-btn active" data-user-role="">All Roles</button>
                                 <button type="button" class="verif-filter-btn" data-user-role="student">Students</button>
-                                <button type="button" class="verif-filter-btn" data-user-role="mentor">Mentors</button>
                                 <button type="button" class="verif-filter-btn" data-user-role="admin">Admins</button>
                             </div>
                             <select id="users-status-filter" class="admin-input py-2 text-xs" style="width:auto;min-width:120px;">
@@ -499,7 +555,7 @@
 
                 <!-- Chat Inbox (Support Guests + Interns) -->
                 <section id="tab-chat" class="admin-panel">
-                    <div class="chat-shell">
+                    <div id="chat-shell" class="chat-shell">
                         <!-- Left Threads Pane -->
                         <aside class="chat-sidebar">
                             <div class="chat-sidebar-head">
@@ -528,11 +584,14 @@
 
                             <div id="chat-active-pane" class="chat-active-pane hidden">
                                 <div class="chat-conv-head">
-                                    <div class="min-w-0">
-                                        <p id="chat-conv-title" class="text-sm font-bold text-white truncate">Conversation</p>
-                                        <p id="chat-conv-meta" class="text-xs text-slate-400 truncate"></p>
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <button type="button" id="chat-mobile-back" class="chat-mobile-back" aria-label="Back to messages">&#8592;</button>
+                                        <div class="min-w-0">
+                                            <p id="chat-conv-title" class="text-sm font-bold text-white truncate">Conversation</p>
+                                            <p id="chat-conv-meta" class="text-xs text-slate-400 truncate"></p>
+                                        </div>
                                     </div>
-                                    <span id="chat-conv-badge" class="badge badge-active">Guest</span>
+                                    <span id="chat-conv-badge" class="badge badge-active shrink-0">Guest</span>
                                 </div>
 
                                 <div id="chat-messages-box" class="chat-messages-box"></div>
@@ -845,6 +904,34 @@
                             </div>
                         </form>
                     </div>
+
+                    <div id="page-panel-payment" class="admin-subpanel">
+                        <form id="payment-settings-form" class="admin-page-card space-y-5">
+                            <div>
+                                <label for="pay-heading" class="admin-label">Payment Section Heading</label>
+                                <input type="text" id="pay-heading" class="admin-input" placeholder="Complete Payment &amp; Upload Proof">
+                            </div>
+                            <div>
+                                <label for="pay-instructions" class="admin-label">Payment Instructions</label>
+                                <textarea id="pay-instructions" class="admin-input" rows="3" placeholder="Explain how applicants should pay and what to show in the screenshot."></textarea>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between flex-wrap gap-2">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-white">Payment Methods</h3>
+                                        <p class="text-xs text-slate-400">Enabled methods appear on the Apply page and in the applicant's Payment Method selector.</p>
+                                    </div>
+                                    <button type="button" id="pay-add-method-btn" class="btn btn-ghost">+ Add Payment Method</button>
+                                </div>
+                                <div id="pay-methods-list" class="space-y-3"></div>
+                            </div>
+
+                            <div class="pt-2 flex flex-wrap items-center gap-3">
+                                <button type="submit" id="pay-save-btn" class="btn btn-primary">Save Payment Details</button>
+                            </div>
+                        </form>
+                    </div>
                 </section>
             </div>
         </main>
@@ -866,10 +953,16 @@
                     <label for="item-title" class="admin-label">Title *</label>
                     <input type="text" id="item-title" class="admin-input" required>
                 </div>
-                <div>
-                    <label for="item-category" class="admin-label">Category</label>
-                    <input type="text" id="item-category" class="admin-input" list="category-suggestions" placeholder="e.g. AI & Data">
-                    <datalist id="category-suggestions"></datalist>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="item-category" class="admin-label">Category</label>
+                        <input type="text" id="item-category" class="admin-input" list="category-suggestions" placeholder="e.g. AI &amp; Data">
+                        <datalist id="category-suggestions"></datalist>
+                    </div>
+                    <div>
+                        <label for="item-price" class="admin-label">Price (PKR)</label>
+                        <input type="number" id="item-price" class="admin-input" min="0" step="1" placeholder="e.g. 1500">
+                    </div>
                 </div>
                 <div>
                     <label for="item-image" class="admin-label">Image URL</label>
@@ -1013,8 +1106,27 @@
         </div>
     </div>
 
+    <div id="admin-proof-overlay" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width:680px;" role="dialog" aria-modal="true" aria-labelledby="proof-modal-title">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 id="proof-modal-title" class="text-lg font-bold text-white">Payment Screenshot</h2>
+                    <p id="proof-modal-meta" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" id="admin-proof-close" class="admin-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center mb-4">
+                <img id="proof-modal-img" src="" alt="Payment proof screenshot" class="max-h-[62vh] mx-auto rounded-lg object-contain">
+            </div>
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <a id="proof-modal-open" href="#" target="_blank" rel="noopener" class="admin-link-btn">Open full image &nearr;</a>
+                <div id="proof-modal-actions" class="flex gap-2"></div>
+            </div>
+        </div>
+    </div>
+
     <div id="admin-toast" class="admin-toast hidden"></div>
 
-    <script src="js/admin.js?v=16"></script>
+    <script src="js/admin.js?v=22"></script>
 </body>
 </html>

@@ -504,6 +504,13 @@
                     includesEl.appendChild(li);
                 });
             }
+
+            const applyEl = document.getElementById('internship-detail-apply');
+            if (applyEl) {
+                applyEl.setAttribute('href', 'apply.html?type=internship&title=' + encodeURIComponent(detail.title));
+                applyEl.setAttribute('target', '_self');
+                applyEl.setAttribute('data-title', detail.title);
+            }
         }
 
         function openInternshipDetail(title) {

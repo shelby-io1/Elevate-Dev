@@ -4,16 +4,14 @@ import { authRequired, requireRole } from '../middleware/auth.js';
 import { generateOfferLetterPDF, generateCertificatePDF, generateLORPDF, generateInvoicePDF } from '../services/pdf.js';
 import { VALID_PAGE_SLUGS, getAllPages, savePage } from '../services/pages.js';
 import { ensureVerificationsTable, generateNextCertificateId } from '../services/verifications.js';
-import { writeFileSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ensureApplicationPaymentColumns } from './applications.js';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DATA_DIR, ensureDataDir } from '../config/paths.js';
 
 const router = Router();
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, '..', '..', 'data');
-mkdirSync(DATA_DIR, { recursive: true });
 
-router.use(authRequired, requireRole('admin', 'mentor'));
+router.use(authRequired, requireRole('admin'));
 
 function trackCode(title = '') {
   const map = {
@@ -67,6 +65,7 @@ async function issueOfferLetterPdf(intern) {
     endDate: intern.end_date.toISOString().slice(0, 10),
     cohort: intern.cohort,
   });
+  ensureDataDir();
   const p = join(DATA_DIR, `offer-${intern.id}.pdf`);
   writeFileSync(p, pdf);
   return `/api/files/offer-${intern.id}.pdf`;
@@ -218,7 +217,7 @@ router.get('/users', async (req, res) => {
       const p = `$${params.length}`;
       where.push(`(u.full_name ILIKE ${p} OR au.email ILIKE ${p} OR COALESCE(u.phone,'') ILIKE ${p} OR COALESCE(u.city,'') ILIKE ${p} OR COALESCE(u.country,'') ILIKE ${p})`);
     }
-    if (['student', 'mentor', 'admin'].includes(role)) {
+    if (['student', 'admin'].includes(role)) {
       params.push(role);
       where.push(`u.role = $${params.length}`);
     }
@@ -247,7 +246,6 @@ router.get('/users', async (req, res) => {
         SELECT
           count(*)::int AS total,
           count(*) FILTER (WHERE role = 'student')::int AS students,
-          count(*) FILTER (WHERE role = 'mentor')::int AS mentors,
           count(*) FILTER (WHERE role = 'admin')::int AS admins,
           count(*) FILTER (WHERE status = 'active')::int AS active,
           count(*) FILTER (WHERE status = 'disabled')::int AS disabled
@@ -263,7 +261,7 @@ router.get('/users', async (req, res) => {
 router.patch('/users/:id/role', async (req, res) => {
   try {
     const { role } = req.body || {};
-    if (!['student', 'mentor', 'admin'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+    if (!['student', 'admin'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
     if (req.params.id === req.user.id && role !== 'admin') {
       return res.status(400).json({ error: 'You cannot demote your own admin account' });
     }
@@ -291,9 +289,12 @@ router.patch('/users/:id/status', async (req, res) => {
 // --- Applications ---
 router.get('/applications', async (req, res) => {
   try {
-    const status = req.query.status || null;
+    await ensureApplicationPaymentColumns();
+    const status = (req.query.status || '').trim().toLowerCase();
+    const validStatus = ['pending', 'approved', 'rejected'].includes(status) ? status : null;
     const base = `
-      SELECT a.id, a.type, a.status, a.applied_at,
+      SELECT a.id, a.type, a.status, a.applied_at, a.decided_at,
+             a.payment_screenshot_url, a.payment_method, a.payment_reference,
              u.full_name, au.email, u.phone, u.country,
              t.title AS track_title, c.title AS course_title
       FROM applications a
@@ -301,9 +302,19 @@ router.get('/applications', async (req, res) => {
       JOIN neon_auth.user au ON au.id = u.auth_id
       LEFT JOIN internship_tracks t ON t.id = a.track_id
       LEFT JOIN courses c ON c.id = a.course_id`;
-    const where = status ? ' WHERE a.status = $1' : '';
-    const r = await query(base + where + ' ORDER BY a.applied_at DESC', status ? [status] : []);
-    res.json({ success: true, data: r.rows });
+    const where = validStatus ? ' WHERE a.status = $1' : '';
+    const [r, sumRes] = await Promise.all([
+      query(base + where + ' ORDER BY CASE WHEN a.status = \'pending\' THEN 0 ELSE 1 END, a.applied_at DESC', validStatus ? [validStatus] : []),
+      query(`
+        SELECT
+          count(*)::int AS total,
+          count(*) FILTER (WHERE status = 'pending')::int AS pending,
+          count(*) FILTER (WHERE status = 'approved')::int AS approved,
+          count(*) FILTER (WHERE status = 'rejected')::int AS rejected
+        FROM applications
+      `),
+    ]);
+    res.json({ success: true, data: r.rows, summary: sumRes.rows[0] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -659,6 +670,7 @@ router.post('/interns/:id/certificate', async (req, res) => {
       issueDate: issueDate.toLocaleDateString('en-GB'),
       certificateId: certId,
     });
+    ensureDataDir();
     const p = join(DATA_DIR, `cert-${intern.id}.pdf`);
     writeFileSync(p, pdf);
     await query(
@@ -685,6 +697,7 @@ router.post('/interns/:id/lor', async (req, res) => {
       startDate: intern.start_date.toISOString().slice(0, 10),
       endDate: intern.end_date.toISOString().slice(0, 10),
     });
+    ensureDataDir();
     const p = join(DATA_DIR, `lor-${intern.id}.pdf`);
     writeFileSync(p, pdf);
     await query('UPDATE interns SET lor_status = $1, lor_path = $2 WHERE id = $3', ['issued', `/api/files/lor-${intern.id}.pdf`, intern.id]);
@@ -709,6 +722,7 @@ router.post('/interns/:id/invoice', async (req, res) => {
       amountPkr: amount,
       invoiceNo: `INV-${intern.id.slice(0, 8).toUpperCase()}`,
     });
+    ensureDataDir();
     const p = join(DATA_DIR, `invoice-${intern.id}.pdf`);
     writeFileSync(p, pdf);
     await query(
@@ -742,11 +756,12 @@ function toInt(value) {
   return Number.isNaN(n) ? null : n;
 }
 
-let topPickColumnReady = false;
+let trackColumnsReady = false;
 async function ensureTopPickColumn() {
-  if (topPickColumnReady) return;
+  if (trackColumnsReady) return;
   await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS is_top_pick BOOLEAN NOT NULL DEFAULT false');
-  topPickColumnReady = true;
+  await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS price_pkr INT NOT NULL DEFAULT 0');
+  trackColumnsReady = true;
 }
 
 // --- Internship tracks ---
@@ -763,17 +778,19 @@ contentOnly.get('/tracks', async (req, res) => {
 contentOnly.post('/tracks', async (req, res) => {
   try {
     await ensureTopPickColumn();
-    const { title, slug, category, description, image, is_active, is_top_pick } = req.body || {};
+    const { title, slug, category, description, image, price_pkr, is_active, is_top_pick } = req.body || {};
     if (!title?.trim()) return res.status(400).json({ error: 'Title is required' });
+    const parsedPrice = Math.max(0, toInt(price_pkr) ?? 0);
     const ins = await query(
-      `INSERT INTO internship_tracks (title, slug, category, description, image, is_active, is_top_pick)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      `INSERT INTO internship_tracks (title, slug, category, description, image, price_pkr, is_active, is_top_pick)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
       [
         title.trim(),
         slugify(slug || title),
         category?.trim() || 'General',
         description || '',
         image || '',
+        parsedPrice,
         is_active === false ? false : true,
         Boolean(is_top_pick),
       ]
@@ -788,13 +805,17 @@ contentOnly.post('/tracks', async (req, res) => {
 contentOnly.put('/tracks/:id', async (req, res) => {
   try {
     await ensureTopPickColumn();
-    const fields = ['title', 'slug', 'category', 'description', 'image', 'is_active', 'is_top_pick'];
+    const fields = ['title', 'slug', 'category', 'description', 'image', 'price_pkr', 'is_active', 'is_top_pick'];
     const sets = [];
     const vals = [];
     for (const f of fields) {
       if (req.body && Object.prototype.hasOwnProperty.call(req.body, f)) {
         if (f === 'title' && !String(req.body[f]).trim()) return res.status(400).json({ error: 'Title cannot be empty' });
-        vals.push(f === 'is_top_pick' || f === 'is_active' ? Boolean(req.body[f]) : req.body[f]);
+        if (f === 'price_pkr') {
+          vals.push(Math.max(0, toInt(req.body[f]) ?? 0));
+        } else {
+          vals.push(f === 'is_top_pick' || f === 'is_active' ? Boolean(req.body[f]) : req.body[f]);
+        }
         sets.push(`${f} = $${vals.length}`);
       }
     }

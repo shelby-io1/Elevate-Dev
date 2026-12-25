@@ -6,7 +6,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   auth_id       UUID NOT NULL UNIQUE REFERENCES neon_auth.user(id) ON DELETE CASCADE,
-  role          TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student','mentor','admin')),
+  role          TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student','admin')),
   full_name     TEXT NOT NULL DEFAULT '',
   phone         TEXT,
   country       TEXT,
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS internship_tracks (
   category     TEXT NOT NULL,
   description  TEXT NOT NULL DEFAULT '',
   image        TEXT,
+  price_pkr    INT NOT NULL DEFAULT 0,
   is_active    BOOLEAN NOT NULL DEFAULT true,
   is_top_pick  BOOLEAN NOT NULL DEFAULT false,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -43,15 +44,18 @@ CREATE TABLE IF NOT EXISTS courses (
 );
 
 CREATE TABLE IF NOT EXISTS applications (
-  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type          TEXT NOT NULL CHECK (type IN ('internship','training')),
-  track_id      INT REFERENCES internship_tracks(id),
-  course_id     INT REFERENCES courses(id),
-  status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
-  applied_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  decided_at    TIMESTAMPTZ,
-  decided_by    UUID REFERENCES users(id),
+  id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id                UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type                   TEXT NOT NULL CHECK (type IN ('internship','training')),
+  track_id               INT REFERENCES internship_tracks(id),
+  course_id              INT REFERENCES courses(id),
+  status                 TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  payment_screenshot_url TEXT,
+  payment_method         TEXT,
+  payment_reference      TEXT,
+  applied_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at             TIMESTAMPTZ,
+  decided_by             UUID REFERENCES users(id),
   UNIQUE (user_id, type, track_id),
   UNIQUE (user_id, type, course_id)
 );

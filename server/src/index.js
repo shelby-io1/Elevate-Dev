@@ -14,11 +14,11 @@ import contactRoutes from './routes/contact.js';
 import chatRoutes from './routes/chat.js';
 import adminRoutes from './routes/admin.js';
 import { query } from './config/db.js';
+import { DATA_DIR } from './config/paths.js';
 import { getAllPages } from './services/pages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', '..', 'public');
-const DATA_DIR = join(__dirname, '..', 'data');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -26,7 +26,9 @@ app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: false,
 }));
-app.use(cors({ origin: process.env.APP_ORIGIN || 'http://localhost:3000', credentials: true }));
+const APP_ORIGIN = process.env.APP_ORIGIN
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+app.use(cors({ origin: APP_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
@@ -54,6 +56,7 @@ app.get('/api/catalogs', async (req, res) => {
   try {
     if (!catalogTopPickReady) {
       await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS is_top_pick BOOLEAN NOT NULL DEFAULT false');
+      await query('ALTER TABLE internship_tracks ADD COLUMN IF NOT EXISTS price_pkr INT NOT NULL DEFAULT 0');
       catalogTopPickReady = true;
     }
     const tracks = await query('SELECT * FROM internship_tracks WHERE is_active = true ORDER BY category, title');
@@ -92,7 +95,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`ElevateDev server running at http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`ElevateDev server running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;

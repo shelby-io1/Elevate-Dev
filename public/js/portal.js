@@ -100,7 +100,11 @@ async function portalLogin() {
     if (status === 200 && body.success) {
       portalUser = body.user;
       currentPortalEmail = body.user.email;
-      await loadDashboard();
+      const loaded = await loadDashboard();
+      if (loaded) {
+        startChatPolling();
+        loadChatMessages();
+      }
     } else {
       showError(body?.error || 'Invalid email or password.');
     }
@@ -146,27 +150,38 @@ async function loadDashboard() {
     }
 
     if (!body.data) {
-      renderNoInternship();
-      return;
+      renderNoInternship(body);
+      return false;
     }
 
     portalData = body.data;
     currentPortalEmail = portalData.email || currentPortalEmail;
     renderDashboard(portalData);
     showDashboard();
+    return true;
   } catch (err) {
     hideLoading();
     showError('Failed to load dashboard. Please try again.');
+    return false;
   }
 }
 
-function renderNoInternship() {
+function renderNoInternship(body) {
   showSearch();
-  showError('No active internship found for this account yet. Your application may still be under review.');
-  // Show a hint link
+  // Clear unapproved session so the user cannot stay logged into the portal before approval
+  apiPost('/api/auth/signout', {}).catch(() => {});
+  portalUser = null;
+  portalData = null;
+
+  const status = body?.applicationStatus || 'none';
+  const msg = body?.message || 'No approved internship found for this account yet. Your application may still be under review.';
   const el = $('ol-error');
   if (el) {
-    el.innerHTML = 'No active internship found for this account yet. Your application may still be under review. <a href="internships.html" class="text-cyan-400 underline">Browse internships</a>';
+    const safeMsg = msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const link = status === 'pending'
+      ? ''
+      : ' <a href="internships.html" class="text-cyan-400 underline ml-1">Browse internships</a>';
+    el.innerHTML = safeMsg + link;
     el.classList.remove('hidden');
   }
 }
@@ -646,9 +661,11 @@ async function init() {
     currentPortalEmail = body.user.email;
     const emailInput = $('ol-email-input');
     if (emailInput) emailInput.value = body.user.email;
-    await loadDashboard();
-    startChatPolling();
-    loadChatMessages();
+    const loaded = await loadDashboard();
+    if (loaded) {
+      startChatPolling();
+      loadChatMessages();
+    }
   } else {
     // Logged out -> show login form
     showSearch();

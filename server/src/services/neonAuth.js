@@ -1,15 +1,25 @@
 import 'dotenv/config';
 
-const AUTH_URL = process.env.NEON_AUTH_URL;
-const ORIGIN = process.env.NEON_AUTH_ORIGIN || new URL(AUTH_URL).origin;
+function getAuthUrl() {
+  const url = process.env.NEON_AUTH_URL;
+  if (!url) {
+    const err = new Error('NEON_AUTH_URL environment variable is not configured');
+    err.status = 500;
+    throw err;
+  }
+  return url;
+}
 
 async function call(path, { method = 'GET', body, token } = {}) {
-  const headers = { Origin: process.env.APP_ORIGIN || 'http://localhost:3000' };
+  const authUrl = getAuthUrl();
+  const origin = process.env.APP_ORIGIN
+    || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+  const headers = { Origin: origin };
   if (token) headers['X-Auth-Token'] = token;
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(`${AUTH_URL}${path}`, {
+  const res = await fetch(`${authUrl}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,

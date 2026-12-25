@@ -14,6 +14,276 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Poppins:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+    <style>
+        .apply-card {
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+            border-radius: 1.25rem;
+            padding: 2rem;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
+        }
+        .apply-pay-box {
+            border-radius: 1rem;
+            border: 1px solid rgba(34, 211, 238, 0.28);
+            background: rgba(2, 6, 23, 0.55);
+            padding: 1.35rem;
+        }
+        .apply-pay-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-bottom: 0.65rem;
+        }
+        .apply-pay-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .apply-fee-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.28rem 0.7rem;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            color: #6ee7b7;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .apply-warn-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.28rem 0.7rem;
+            border-radius: 9999px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            color: #fcd34d;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .apply-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+        .apply-method-card {
+            border-radius: 0.85rem;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            padding: 0.95rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .apply-method-name {
+            color: #22d3ee;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .apply-method-num {
+            color: #f8fafc;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            font-weight: 600;
+            word-break: break-all;
+        }
+        .apply-method-sub {
+            color: #94a3b8;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+        .apply-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+        .apply-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 0.45rem;
+        }
+        .apply-input {
+            width: 100%;
+            border-radius: 0.75rem;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            color: #f1f5f9;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .apply-input::placeholder { color: #64748b; }
+        .apply-input:focus {
+            border-color: #22d3ee;
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+        }
+        .apply-upload-box {
+            border-radius: 1rem;
+            border: 2px dashed rgba(71, 85, 105, 0.85);
+            background: rgba(2, 6, 23, 0.55);
+            padding: 1.75rem 1.25rem;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        .apply-upload-box:hover {
+            border-color: rgba(34, 211, 238, 0.65);
+        }
+        .apply-browse-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.4rem;
+            min-height: 0 !important;
+            border-radius: 0.75rem;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            color: #67e8f9;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+        .apply-browse-btn:hover {
+            background: rgba(6, 182, 212, 0.16);
+            border-color: #22d3ee;
+            color: #ecfeff;
+        }
+        .apply-small-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            min-height: 0 !important;
+            border-radius: 0.625rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(71, 85, 105, 0.8);
+            background: rgba(30, 41, 59, 0.85);
+            color: #e2e8f0;
+        }
+        .apply-small-btn.danger {
+            background: rgba(244, 63, 94, 0.12);
+            border-color: rgba(244, 63, 94, 0.4);
+            color: #fda4af;
+        }
+        .apply-submit-btn {
+            width: 100%;
+            padding: 0.95rem 1.5rem;
+            border-radius: 0.85rem;
+            border: none;
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            color: #020617;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(16, 185, 129, 0.28);
+            transition: filter 0.2s, transform 0.2s;
+        }
+        .apply-submit-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .apply-submit-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+            transform: none;
+        }
+        .apply-success-box {
+            border-radius: 1rem;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.1);
+            padding: 1.75rem 1.25rem;
+            text-align: center;
+        }
+        .apply-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .apply-modal-overlay.is-open {
+            display: flex;
+        }
+        .apply-modal-card {
+            width: 100%;
+            max-width: 440px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 1.25rem;
+            background: #0f172a;
+            border: 1px solid rgba(71, 85, 105, 0.75);
+            padding: 1.5rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .apply-mode-tabs {
+            display: flex;
+            gap: 0.4rem;
+            padding: 0.3rem;
+            border-radius: 0.75rem;
+            background: rgba(2, 6, 23, 0.7);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            margin-bottom: 1rem;
+        }
+        .apply-mode-btn {
+            flex: 1;
+            padding: 0.55rem 0.75rem;
+            min-height: 0 !important;
+            border-radius: 0.55rem;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .apply-mode-btn.active {
+            background: rgba(6, 182, 212, 0.18);
+            border-color: rgba(34, 211, 238, 0.45);
+            color: #67e8f9;
+        }
+        .apply-cancel-btn {
+            padding: 0.8rem 1.2rem;
+            min-height: 0 !important;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(71, 85, 105, 0.75);
+            background: rgba(30, 41, 59, 0.85);
+            color: #cbd5e1;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        @media (max-width: 640px) {
+            .apply-card {
+                padding: 1.25rem;
+            }
+            .apply-pay-box {
+                padding: 1rem;
+            }
+            .apply-form-grid {
+                grid-template-columns: 1fr;
+            }
+            .apply-modal-card {
+                padding: 1.2rem;
+            }
+        }
+    </style>
 </head>
 <body class="bg-[#020617] text-slate-200 font-inter min-h-screen relative overflow-x-hidden">
 
@@ -122,24 +392,123 @@
 
             <!-- Single program apply -->
             <div id="single-program" class="hidden">
-                <a href="internships.html" class="text-sm text-cyan-400 hover:text-cyan-300 mb-6 inline-block">← Back</a>
-                <div class="bento-card p-8 relative overflow-hidden">
-                    <div class="absolute inset-0 bg-gradient-to-br from-cyan-900/20 to-transparent pointer-events-none"></div>
+                <a href="internships.html" class="text-sm text-cyan-400 hover:text-cyan-300 mb-6 inline-block">← Back to Internships</a>
+                <div class="apply-card relative overflow-hidden">
                     <div class="relative z-10">
                         <span id="sp-badge" class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold uppercase tracking-wider border border-cyan-500/20 mb-4">Internship</span>
-                        <h1 id="sp-title" class="text-3xl font-bold text-white mb-3">Program</h1>
-                        <p id="sp-desc" class="text-slate-400 mb-4">Description</p>
-                        <div id="sp-meta" class="flex flex-wrap gap-3 text-sm text-slate-300 mb-6"></div>
+                        <h1 id="sp-title" class="text-2xl md:text-3xl font-bold text-white mb-2">Program</h1>
+                        <p id="sp-desc" class="text-slate-400 text-sm mb-4">Description</p>
+                        <div id="sp-meta" class="flex flex-wrap gap-2 text-xs text-slate-300 mb-6"></div>
                         <div id="sp-price" class="text-slate-400 text-sm mb-6 hidden"></div>
 
-                        <button id="sp-submit" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-4 rounded-xl transition-all duration-300 shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5">
-                            Apply for this Program
-                        </button>
+                        <!-- Step 1: Payment Instructions & Screenshot Proof -->
+                        <div id="sp-apply-form" style="display:flex;flex-direction:column;gap:1.25rem;">
+                            <div class="apply-pay-box">
+                                <div class="apply-pay-head">
+                                    <h2 id="sp-pay-heading" class="text-base font-bold text-white">Complete Payment &amp; Upload Proof</h2>
+                                    <div class="apply-pay-pills">
+                                        <span id="sp-pay-fee" class="apply-fee-pill hidden"></span>
+                                        <span class="apply-warn-pill">Admin Approval Required</span>
+                                    </div>
+                                </div>
+                                <p id="sp-pay-instructions" class="text-xs text-slate-400 leading-relaxed">Transfer the internship registration fee using any method below, then upload your payment screenshot. Your Intern Portal account will be unlocked once an admin verifies and approves your payment.</p>
+                                <div id="sp-methods-grid" class="apply-methods-grid"></div>
+                            </div>
+
+                            <div class="apply-form-grid">
+                                <div>
+                                    <label for="sp-pay-method" class="apply-label">Payment Method</label>
+                                    <select id="sp-pay-method" class="apply-input"></select>
+                                </div>
+                                <div>
+                                    <label for="sp-pay-ref" class="apply-label">Transaction ID / Reference (Optional)</label>
+                                    <input type="text" id="sp-pay-ref" placeholder="e.g. TXN-948201" class="apply-input">
+                                </div>
+                            </div>
+
+                            <!-- Screenshot Upload with Browse Button -->
+                            <div>
+                                <label class="apply-label">Payment Screenshot <span style="color:#fb7185;">*</span></label>
+                                <input type="file" id="sp-payment-file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+                                <div id="sp-upload-box" class="apply-upload-box">
+                                    <div id="sp-upload-placeholder">
+                                        <svg class="w-10 h-10 text-cyan-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        <p class="text-sm text-slate-200 font-medium mb-1">Upload your payment receipt screenshot</p>
+                                        <p class="text-xs text-slate-400 mb-4">PNG, JPG, or WEBP up to 6 MB</p>
+                                        <button type="button" id="sp-browse-btn" class="apply-browse-btn">
+                                            Browse Screenshot
+                                        </button>
+                                    </div>
+                                    <div id="sp-upload-preview" class="hidden">
+                                        <img id="sp-preview-img" src="" alt="Payment screenshot preview" style="max-height:220px;margin:0 auto 0.85rem;border-radius:0.75rem;border:1px solid rgba(51,65,85,0.8);object-fit:contain;background:#0f172a;display:block;">
+                                        <p id="sp-preview-name" class="text-xs text-slate-300 font-medium mb-3 truncate"></p>
+                                        <div style="display:flex;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+                                            <button type="button" id="sp-change-btn" class="apply-small-btn">Change File</button>
+                                            <button type="button" id="sp-remove-btn" class="apply-small-btn danger">Remove</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" id="sp-submit" class="apply-submit-btn">
+                                Continue &amp; Submit Application
+                            </button>
+                        </div>
+
+                        <!-- Success State -->
+                        <div id="sp-success-panel" class="apply-success-box hidden">
+                            <div style="width:3rem;height:3rem;border-radius:9999px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;display:flex;align-items:center;justify-content:center;margin:0 auto 0.85rem;font-size:1.25rem;font-weight:700;">&#10003;</div>
+                            <h2 class="text-xl font-bold text-white mb-2">Application Submitted!</h2>
+                            <p id="sp-success-text" class="text-sm text-slate-300 max-w-md mx-auto mb-3"></p>
+                            <p style="font-size:0.78rem;color:#fcd34d;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.3);border-radius:0.75rem;padding:0.7rem 1rem;max-width:28rem;margin:0 auto 1.15rem;">
+                                Note: You cannot access the Intern Portal until an admin reviews and approves your payment screenshot.
+                            </p>
+                            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;">
+                                <a href="intern-portal.html" class="apply-browse-btn" style="background:linear-gradient(135deg,#06b6d4,#10b981);color:#020617;border:none;">Go to Intern Portal</a>
+                                <a href="internships.html" class="apply-small-btn" style="padding:0.7rem 1.25rem;">Browse More Courses</a>
+                            </div>
+                        </div>
+
                         <div id="sp-message" class="mt-4 p-4 bg-slate-800/60 border border-slate-700 rounded-xl text-sm text-center hidden"></div>
                     </div>
                 </div>
             </div>
         </main>
+
+        <!-- Applicant Account Popup Modal (Name, Email & Password) -->
+        <div id="applicant-modal" class="apply-modal-overlay">
+            <div class="apply-modal-card" role="dialog" aria-modal="true" aria-labelledby="applicant-modal-title">
+                <button type="button" id="applicant-modal-close" style="position:absolute;top:1rem;right:1rem;background:transparent;border:none;color:#94a3b8;font-size:1.6rem;line-height:1;cursor:pointer;min-height:0;" aria-label="Close">&times;</button>
+                <span class="apply-fee-pill" style="margin-bottom:0.5rem;">Step 2 of 2</span>
+                <h2 id="applicant-modal-title" class="text-xl font-bold text-white mb-1">Your Applicant Account</h2>
+                <p class="text-xs text-slate-400 mb-4 leading-relaxed">Enter your name, email, and password. Once an admin approves your application, use these credentials to log in to the Intern Portal.</p>
+
+                <div class="apply-mode-tabs">
+                    <button type="button" id="mode-signup-btn" class="apply-mode-btn active">New Applicant</button>
+                    <button type="button" id="mode-signin-btn" class="apply-mode-btn">Existing Account</button>
+                </div>
+
+                <form id="applicant-form" style="display:flex;flex-direction:column;gap:0.95rem;">
+                    <div id="applicant-name-wrap">
+                        <label for="app-name" class="apply-label">Full Name <span style="color:#fb7185;">*</span></label>
+                        <input type="text" id="app-name" required placeholder="Enter your full name" class="apply-input">
+                    </div>
+                    <div>
+                        <label for="app-email" class="apply-label">Email Address <span style="color:#fb7185;">*</span></label>
+                        <input type="email" id="app-email" required placeholder="you@example.com" class="apply-input">
+                    </div>
+                    <div>
+                        <label for="app-password" class="apply-label">Password <span style="color:#fb7185;">*</span></label>
+                        <input type="password" id="app-password" required minlength="8" placeholder="At least 8 characters" class="apply-input">
+                    </div>
+                    <div id="applicant-modal-error" class="hidden" style="padding:0.7rem 0.9rem;border-radius:0.75rem;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.35);color:#fda4af;font-size:0.8rem;"></div>
+                    <div style="display:flex;gap:0.75rem;padding-top:0.25rem;">
+                        <button type="submit" id="applicant-submit-btn" class="apply-submit-btn" style="flex:1;padding:0.8rem 1rem;">Submit Application</button>
+                        <button type="button" id="applicant-cancel-btn" class="apply-cancel-btn">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         <!-- --- Full Site Footer --- -->
         <footer class="mt-16">
@@ -260,14 +629,49 @@
             });
         }
 
+        function escHtml(v) {
+            return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderPaymentSettings(pay) {
+            const cfg = pay || {};
+            if ($('sp-pay-heading') && cfg.heading) $('sp-pay-heading').textContent = cfg.heading;
+            if ($('sp-pay-instructions') && cfg.instructions) $('sp-pay-instructions').textContent = cfg.instructions;
+            const methods = Array.isArray(cfg.methods) ? cfg.methods.filter((m) => m && m.enabled !== false && m.name) : [];
+            const grid = $('sp-methods-grid');
+            const sel = $('sp-pay-method');
+            if (grid) {
+                grid.innerHTML = methods.length
+                    ? methods.map((m) =>
+                        '<div class="apply-method-card">' +
+                            '<div class="apply-method-name">' + escHtml(m.name) + '</div>' +
+                            (m.account_number ? '<div class="apply-method-num">' + escHtml(m.account_number) + '</div>' : '') +
+                            (m.account_title ? '<div class="apply-method-sub">Title: ' + escHtml(m.account_title) + '</div>' : '') +
+                            (m.note ? '<div class="apply-method-sub">' + escHtml(m.note) + '</div>' : '') +
+                        '</div>'
+                    ).join('')
+                    : '<div class="apply-method-card"><div class="apply-method-sub">Contact support for payment details.</div></div>';
+            }
+            if (sel) {
+                const opts = methods.map((m) => '<option value="' + escHtml(m.name) + '">' + escHtml(m.name) + '</option>');
+                opts.push('<option value="Other">Other</option>');
+                sel.innerHTML = opts.join('');
+            }
+        }
+
         async function init() {
-            const catalog = await apiGet('/api/catalogs');
+            const [catalog, pagesRes] = await Promise.all([
+                apiGet('/api/catalogs'),
+                apiGet('/api/pages'),
+            ]);
             if (!catalog || !catalog.success) {
                 $('apply-loading').classList.add('hidden');
                 $('program-picker').classList.remove('hidden');
                 $('picker-list').innerHTML = '<p class="text-slate-400 text-sm">Catalog temporarily unavailable. Please try again later.</p>';
                 return;
             }
+
+            renderPaymentSettings(pagesRes && pagesRes.success && pagesRes.data ? pagesRes.data.payment : null);
 
             const tracks = catalog.data.tracks || [];
             const chosen = findMatch(tracks, 'internship');
@@ -282,31 +686,173 @@
                 $('sp-desc').textContent = chosen.description || '';
                 $('sp-meta').innerHTML = '';
                 $('sp-meta').insertAdjacentHTML('beforeend', `<span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700">${chosen.category || 'Internship'}</span>`);
+                const coursePrice = Number(chosen.price_pkr || 0);
+                const feeEl = $('sp-pay-fee');
+                if (feeEl) {
+                    feeEl.textContent = coursePrice > 0 ? 'Fee: PKR ' + coursePrice.toLocaleString('en-US') : 'Free';
+                    feeEl.classList.remove('hidden');
+                }
 
-                $('sp-submit').onclick = async () => {
-                    const me = await apiGet('/api/auth/me');
-                    if (!me || !me.user) {
-                        const qs = new URLSearchParams({ next: window.location.pathname + window.location.search });
-                        window.location.href = 'login.html?' + qs.toString();
+                let paymentDataUrl = '';
+                let paymentMime = '';
+                let authMode = 'signup';
+
+                const fileInput = $('sp-payment-file');
+                const placeholder = $('sp-upload-placeholder');
+                const previewBox = $('sp-upload-preview');
+                const previewImg = $('sp-preview-img');
+                const previewName = $('sp-preview-name');
+
+                function clearMessage() {
+                    $('sp-message').classList.add('hidden');
+                }
+
+                function clearUpload() {
+                    paymentDataUrl = '';
+                    paymentMime = '';
+                    fileInput.value = '';
+                    previewImg.src = '';
+                    previewName.textContent = '';
+                    previewBox.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                }
+
+                $('sp-browse-btn').onclick = () => fileInput.click();
+                $('sp-change-btn').onclick = () => fileInput.click();
+                $('sp-remove-btn').onclick = () => { clearUpload(); clearMessage(); };
+
+                fileInput.addEventListener('change', (e) => {
+                    clearMessage();
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    if (!file.type.startsWith('image/')) {
+                        showMessage(false, 'Please choose a valid image file (PNG, JPG, WEBP, or GIF).');
+                        clearUpload();
                         return;
                     }
-                    const btn = $('sp-submit');
-                    btn.disabled = true;
-                    btn.textContent = 'Submitting...';
-                    const { status, body } = await apiPost('/api/applications', { type: 'internship', trackId: chosen.id });
-                    if (status === 200 && body.success) {
-                        showMessage(true, 'Application submitted successfully! Our team will review it shortly.');
-                        btn.textContent = 'Submitted';
-                    } else if (status === 409) {
-                        showMessage(false, body.error || 'You have already applied for this internship.');
-                        btn.textContent = 'Apply for this Program';
-                        btn.disabled = false;
-                    } else {
-                        showMessage(false, body?.error || 'Application failed. Please try again.');
-                        btn.textContent = 'Apply for this Program';
-                        btn.disabled = false;
+                    if (file.size > 6 * 1024 * 1024) {
+                        showMessage(false, 'Payment screenshot must be smaller than 6 MB.');
+                        clearUpload();
+                        return;
                     }
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        paymentDataUrl = ev.target.result;
+                        paymentMime = file.type;
+                        previewImg.src = paymentDataUrl;
+                        previewName.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+                        placeholder.classList.add('hidden');
+                        previewBox.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                const modal = $('applicant-modal');
+                const modalErr = $('applicant-modal-error');
+                const modeSignupBtn = $('mode-signup-btn');
+                const modeSigninBtn = $('mode-signin-btn');
+                const nameWrap = $('applicant-name-wrap');
+                const nameInput = $('app-name');
+
+                function setAuthMode(mode) {
+                    authMode = mode;
+                    const isSignup = mode === 'signup';
+                    nameWrap.classList.toggle('hidden', !isSignup);
+                    nameInput.required = isSignup;
+                    modeSignupBtn.classList.toggle('active', isSignup);
+                    modeSigninBtn.classList.toggle('active', !isSignup);
+                    modalErr.classList.add('hidden');
+                }
+
+                modeSignupBtn.onclick = () => setAuthMode('signup');
+                modeSigninBtn.onclick = () => setAuthMode('signin');
+
+                function openApplicantModal() {
+                    modalErr.classList.add('hidden');
+                    modal.classList.add('is-open');
+                    setTimeout(() => (authMode === 'signup' ? $('app-name') : $('app-email')).focus(), 40);
+                }
+
+                function closeApplicantModal() {
+                    modal.classList.remove('is-open');
+                }
+
+                $('applicant-modal-close').onclick = closeApplicantModal;
+                $('applicant-cancel-btn').onclick = closeApplicantModal;
+                modal.addEventListener('click', (e) => { if (e.target === modal) closeApplicantModal(); });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeApplicantModal();
+                });
+
+                $('sp-submit').onclick = () => {
+                    clearMessage();
+                    if (!paymentDataUrl) {
+                        showMessage(false, 'Please upload your payment screenshot first using the Browse Screenshot button.');
+                        return;
+                    }
+                    openApplicantModal();
                 };
+
+                $('applicant-form').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    modalErr.classList.add('hidden');
+                    const name = $('app-name').value.trim();
+                    const email = $('app-email').value.trim();
+                    const password = $('app-password').value;
+
+                    if (authMode === 'signup' && !name) {
+                        modalErr.textContent = 'Please enter your full name.';
+                        modalErr.classList.remove('hidden');
+                        return;
+                    }
+                    if (!email || !password) {
+                        modalErr.textContent = 'Email and password are required.';
+                        modalErr.classList.remove('hidden');
+                        return;
+                    }
+                    if (authMode === 'signup' && password.length < 8) {
+                        modalErr.textContent = 'Password must be at least 8 characters.';
+                        modalErr.classList.remove('hidden');
+                        return;
+                    }
+
+                    const submitBtn = $('applicant-submit-btn');
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Submitting...';
+
+                    try {
+                        const { status, body } = await apiPost('/api/applications', {
+                            type: 'internship',
+                            trackId: chosen.id,
+                            paymentScreenshot: paymentDataUrl,
+                            paymentScreenshotMime: paymentMime,
+                            paymentMethod: $('sp-pay-method').value,
+                            paymentReference: $('sp-pay-ref').value.trim(),
+                            name,
+                            email,
+                            password,
+                            authMode,
+                        });
+
+                        if (status === 200 && body && body.success) {
+                            closeApplicantModal();
+                            $('sp-apply-form').classList.add('hidden');
+                            $('sp-success-text').textContent =
+                                'Your application and payment proof for "' + chosen.title + '" have been received for ' +
+                                (body.email || email) + '. Once an admin approves it, sign in to the Intern Portal using your email and password.';
+                            $('sp-success-panel').classList.remove('hidden');
+                        } else {
+                            modalErr.textContent = (body && body.error) || 'Could not submit application. Please try again.';
+                            modalErr.classList.remove('hidden');
+                        }
+                    } catch {
+                        modalErr.textContent = 'Network error. Please try again.';
+                        modalErr.classList.remove('hidden');
+                    } finally {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Submit Application';
+                    }
+                });
             } else {
                 $('apply-loading').classList.add('hidden');
                 $('program-picker').classList.remove('hidden');

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install && npm --prefix server install",
+  "buildCommand": "npm run build:css",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/training", "destination": "/internships.html", "permanent": false },
+    { "source": "/training.html", "destination": "/internships.html", "permanent": false },
+    { "source": "/training/:path*", "destination": "/internships.html", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/intern-portal/(.*)", "destination": "/intern-portal.html" },
+    { "source": "/admin/(.*)", "destination": "/admin.html" },
+    { "source": "/verify", "destination": "/verification.html" },
+    { "source": "/verify/(.*)", "destination": "/verification.html" },
+    { "source": "/signup", "destination": "/register.html" },
+    { "source": "/signup/(.*)", "destination": "/register.html" }
+  ]
+}

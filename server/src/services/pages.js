@@ -1,6 +1,6 @@
 import { query } from '../config/db.js';
 
-export const VALID_PAGE_SLUGS = ['home', 'about', 'team', 'contact', 'privacy'];
+export const VALID_PAGE_SLUGS = ['home', 'about', 'team', 'contact', 'privacy', 'payment'];
 
 export const PAGE_DEFAULTS = {
   home: {
@@ -111,6 +111,34 @@ export const PAGE_DEFAULTS = {
     contact_email: 'hr@elevatedev.pk',
     body: '',
   },
+  payment: {
+    heading: 'Complete Payment & Upload Proof',
+    instructions:
+      'Transfer the internship registration fee using any payment method below, then upload your payment screenshot. Your Intern Portal account will be unlocked once an admin verifies and approves your payment.',
+    methods: [
+      {
+        name: 'JazzCash',
+        account_number: '0300-0000000',
+        account_title: 'ElevateDev Tech',
+        note: 'Send screenshot with Transaction ID',
+        enabled: true,
+      },
+      {
+        name: 'EasyPaisa',
+        account_number: '0300-0000000',
+        account_title: 'ElevateDev Tech',
+        note: 'Send screenshot with Transaction ID',
+        enabled: true,
+      },
+      {
+        name: 'Bank Transfer (Meezan Bank)',
+        account_number: 'PK00 MEZN 0000 0000 0000',
+        account_title: 'ElevateDev Tech',
+        note: 'Include your name or email in reference',
+        enabled: true,
+      },
+    ],
+  },
 };
 
 export async function getAllPages() {
@@ -145,6 +173,24 @@ export async function savePage(slug, data) {
       perspective: { ...def.perspective, ...(src.perspective || {}) },
       testimonials: { ...def.testimonials, ...(src.testimonials || {}) },
       faqs: { ...def.faqs, ...(src.faqs || {}) },
+    };
+  } else if (slug === 'payment') {
+    const def = PAGE_DEFAULTS.payment;
+    const src = data && typeof data === 'object' ? data : {};
+    const rawMethods = Array.isArray(src.methods) ? src.methods : def.methods;
+    const methods = rawMethods
+      .filter((m) => m && typeof m === 'object' && String(m.name || '').trim())
+      .map((m) => ({
+        name: String(m.name || '').trim(),
+        account_number: String(m.account_number || '').trim(),
+        account_title: String(m.account_title || '').trim(),
+        note: String(m.note || '').trim(),
+        enabled: m.enabled !== false,
+      }));
+    merged = {
+      heading: typeof src.heading === 'string' && src.heading.trim() ? src.heading.trim() : def.heading,
+      instructions: typeof src.instructions === 'string' ? src.instructions.trim() : def.instructions,
+      methods,
     };
   } else {
     merged = { ...PAGE_DEFAULTS[slug] };

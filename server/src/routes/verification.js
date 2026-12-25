@@ -5,12 +5,9 @@ import { generateCertificatePDF } from '../services/pdf.js';
 import { ensureVerificationsTable } from '../services/verifications.js';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { DATA_DIR, ensureDataDir } from '../config/paths.js';
 
 const router = Router();
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, '..', '..', 'data');
 
 const verifyLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -197,6 +194,7 @@ router.get('/certificate', verifyLimiter, async (req, res) => {
         issueDate: issueDate.toLocaleDateString('en-GB'),
         certificateId: intern.student_id,
       });
+      ensureDataDir();
       writeFileSync(filePath, pdf);
     }
 

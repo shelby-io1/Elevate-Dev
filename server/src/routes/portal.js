@@ -7,14 +7,11 @@ import {
   generateLORPDF,
   generateInvoicePDF,
 } from '../services/pdf.js';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DATA_DIR, ensureDataDir } from '../config/paths.js';
 
 const router = Router();
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, '..', '..', 'data');
-mkdirSync(DATA_DIR, { recursive: true });
 
 function fmtDate(d) {
   if (!d) return null;
@@ -181,7 +178,31 @@ router.get('/dashboard', authRequired, async (req, res) => {
       [req.user.id]
     );
     if (r.rows.length === 0) {
-      return res.json({ success: true, data: null, message: 'No internship found for this account' });
+      const appRes = await query(
+        `SELECT a.status, t.title AS track_title
+         FROM applications a
+         LEFT JOIN internship_tracks t ON t.id = a.track_id
+         WHERE a.user_id = $1
+         ORDER BY a.applied_at DESC
+         LIMIT 1`,
+        [req.user.id]
+      );
+      const latest = appRes.rows[0] || null;
+      const applicationStatus = latest ? latest.status : 'none';
+      const trackLabel = latest?.track_title || 'your internship';
+      let message = 'No approved internship found for this account yet. Please apply for a course first.';
+      if (applicationStatus === 'pending') {
+        message = `Your application for "${trackLabel}" is pending admin approval. You can access the Intern Portal once an admin verifies and approves your payment.`;
+      } else if (applicationStatus === 'rejected') {
+        message = `Your application for "${trackLabel}" was not approved. Please re-apply with valid payment proof or contact support.`;
+      }
+      return res.json({
+        success: true,
+        data: null,
+        applicationStatus,
+        applicationTrack: latest?.track_title || null,
+        message,
+      });
     }
     const intern = r.rows[0];
     const data = await buildDashboard(intern);
@@ -230,6 +251,7 @@ router.post('/messages', authRequired, async (req, res) => {
     let mime = null;
     if (image) {
       const buf = Buffer.from(image, 'base64');
+      ensureDataDir();
       const name = `chat-${Date.now()}.${(imageMimeType || 'image/png').split('/')[1] || 'png'}`;
       const filePath = join(DATA_DIR, name);
       writeFileSync(filePath, buf);
@@ -300,6 +322,7 @@ router.get('/certificate', authRequired, async (req, res) => {
     });
 
     if (intern.certificate_status === 'pending') {
+      ensureDataDir();
       const p = join(DATA_DIR, `cert-${intern.id}.pdf`);
       writeFileSync(p, pdf);
       await query('UPDATE interns SET certificate_status = $1, certificate_path = $2, certificate_issued_at = now() WHERE id = $3', ['issued', `/api/files/cert-${intern.id}.pdf`, intern.id]);

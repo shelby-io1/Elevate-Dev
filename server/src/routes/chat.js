@@ -1,14 +1,11 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
 import rateLimit from 'express-rate-limit';
-import { writeFileSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DATA_DIR, ensureDataDir } from '../config/paths.js';
 
 const router = Router();
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, '..', '..', 'data');
-mkdirSync(DATA_DIR, { recursive: true });
 
 const sendLimiter = rateLimit({ windowMs: 10 * 1000, max: 5, standardHeaders: true, legacyHeaders: false });
 
@@ -62,6 +59,7 @@ router.post('/send', sendLimiter, async (req, res) => {
     let mime = null;
     if (image) {
       const buf = Buffer.from(image, 'base64');
+      ensureDataDir();
       const name = `guest-${Date.now()}.${(imageMimeType || 'image/png').split('/')[1] || 'png'}`;
       writeFileSync(join(DATA_DIR, name), buf);
       imageUrl = `/api/files/${name}`;

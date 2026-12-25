@@ -2,8 +2,24 @@ import 'dotenv/config';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { query } from '../config/db.js';
 
-const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
-const AUDIENCE = process.env.NEON_AUTH_ORIGIN || new URL(process.env.NEON_AUTH_URL).origin;
+let cachedJwks = null;
+function getJwks() {
+  if (!cachedJwks) {
+    if (!process.env.NEON_AUTH_JWKS_URL) {
+      throw new Error('NEON_AUTH_JWKS_URL environment variable is not configured');
+    }
+    cachedJwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
+  }
+  return cachedJwks;
+}
+
+function getAudience() {
+  if (process.env.NEON_AUTH_ORIGIN) return process.env.NEON_AUTH_ORIGIN;
+  if (!process.env.NEON_AUTH_URL) {
+    throw new Error('NEON_AUTH_URL or NEON_AUTH_ORIGIN environment variable is not configured');
+  }
+  return new URL(process.env.NEON_AUTH_URL).origin;
+}
 
 export const COOKIE_NAME = 'edev_session';
 
@@ -42,7 +58,7 @@ export async function validateSessionToken(token) {
 
 export async function verifyJwt(token) {
   try {
-    const { payload } = await jwtVerify(token, jwks, { audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, getJwks(), { audience: getAudience() });
     return payload;
   } catch {
     return null;
