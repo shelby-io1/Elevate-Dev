@@ -1,9 +1,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { query } from '../config/db.js';
-import { DATA_DIR, ensureDataDir } from '../config/paths.js';
+import { saveUploadedFile } from '../services/files.js';
 import { authRequired, getOrCreateUserByAuthId } from '../middleware/auth.js';
 import { signUp, signIn } from '../services/neonAuth.js';
 
@@ -26,7 +24,7 @@ const ALLOWED_IMAGE_MIMES = {
   'image/gif': 'gif',
 };
 
-function savePaymentScreenshot(base64Data, mimeType) {
+async function savePaymentScreenshot(base64Data, mimeType) {
   if (!base64Data || typeof base64Data !== 'string') {
     throw new Error('Payment screenshot is required');
   }
@@ -46,10 +44,8 @@ function savePaymentScreenshot(base64Data, mimeType) {
   if (buf.length > 6 * 1024 * 1024) {
     throw new Error('Payment screenshot must be smaller than 6 MB');
   }
-  ensureDataDir();
   const filename = `payment-${randomUUID()}.${ext}`;
-  writeFileSync(join(DATA_DIR, filename), buf);
-  return `/api/files/${filename}`;
+  return await saveUploadedFile(filename, buf, detectedMime);
 }
 
 async function resolveApplicantUser({ name, email, password, authMode }) {
@@ -144,7 +140,7 @@ router.post('/', async (req, res) => {
 
     let screenshotUrl;
     try {
-      screenshotUrl = savePaymentScreenshot(paymentScreenshot, paymentScreenshotMime);
+      screenshotUrl = await savePaymentScreenshot(paymentScreenshot, paymentScreenshotMime);
     } catch (imgErr) {
       return res.status(400).json({ error: imgErr.message });
     }

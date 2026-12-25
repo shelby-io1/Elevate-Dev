@@ -1718,9 +1718,9 @@
             const payMeta = [a.payment_method, a.payment_reference].filter(Boolean).join(' · ');
             const proofHtml = a.payment_screenshot_url
                 ? '<button type="button" class="admin-proof-btn" data-proof-app-id="' + escapeHtml(a.id) + '">' +
-                    '<img class="admin-proof-thumb" src="' + escapeHtml(a.payment_screenshot_url) + '" alt="Payment proof">' +
-                    '<span>View</span>' +
-                  '</button>' + (payMeta ? '<div class="text-[11px] text-slate-400 mt-1">' + escapeHtml(payMeta) + '</div>' : '')
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>' +
+                    '<span>View Receipt</span>' +
+                  '</button>' + (payMeta ? '<div class="text-[11px] text-slate-400 mt-1.5">' + escapeHtml(payMeta) + '</div>' : '')
                 : '<span class="text-xs text-slate-500">No screenshot</span>';
             const actionsHtml = st === 'pending'
                 ? '<button type="button" class="admin-action-btn approve" data-app-decide="approve" data-app-id="' + escapeHtml(a.id) + '">Approve</button> ' +
@@ -1746,7 +1746,15 @@
         const payMeta = [app.payment_method, app.payment_reference].filter(Boolean).join(' · ');
         $('proof-modal-title').textContent = 'Payment Proof — ' + name;
         $('proof-modal-meta').textContent = course + (app.email ? ' · ' + app.email : '') + (payMeta ? ' · ' + payMeta : '');
-        $('proof-modal-img').src = app.payment_screenshot_url;
+        const imgEl = $('proof-modal-img');
+        const errEl = $('proof-modal-img-error');
+        if (errEl) errEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+        imgEl.onerror = () => {
+            imgEl.classList.add('hidden');
+            if (errEl) errEl.classList.remove('hidden');
+        };
+        imgEl.src = app.payment_screenshot_url;
         $('proof-modal-open').href = app.payment_screenshot_url;
         const actions = $('proof-modal-actions');
         if ((app.status || '').toLowerCase() === 'pending') {

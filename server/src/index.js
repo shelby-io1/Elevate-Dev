@@ -14,7 +14,7 @@ import contactRoutes from './routes/contact.js';
 import chatRoutes from './routes/chat.js';
 import adminRoutes from './routes/admin.js';
 import { query } from './config/db.js';
-import { DATA_DIR } from './config/paths.js';
+import { getUploadedFile } from './services/files.js';
 import { getAllPages } from './services/pages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -41,11 +41,18 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/admin', adminRoutes);
 
-app.use('/api/files', express.static(DATA_DIR, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.pdf')) res.setHeader('Content-Type', 'application/pdf');
-  },
-}));
+app.get('/api/files/:name', async (req, res) => {
+  try {
+    const file = await getUploadedFile(req.params.name);
+    if (!file) return res.status(404).json({ error: 'Not found' });
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(file.data);
+  } catch (err) {
+    console.error('[files]', err.message);
+    res.status(500).json({ error: 'Failed to load file' });
+  }
+});
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, app: 'ElevateDev', time: new Date().toISOString() });

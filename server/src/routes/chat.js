@@ -1,9 +1,7 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
 import rateLimit from 'express-rate-limit';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { DATA_DIR, ensureDataDir } from '../config/paths.js';
+import { saveUploadedFile } from '../services/files.js';
 
 const router = Router();
 
@@ -59,11 +57,9 @@ router.post('/send', sendLimiter, async (req, res) => {
     let mime = null;
     if (image) {
       const buf = Buffer.from(image, 'base64');
-      ensureDataDir();
-      const name = `guest-${Date.now()}.${(imageMimeType || 'image/png').split('/')[1] || 'png'}`;
-      writeFileSync(join(DATA_DIR, name), buf);
-      imageUrl = `/api/files/${name}`;
       mime = imageMimeType || 'image/png';
+      const name = `guest-${Date.now()}.${mime.split('/')[1] || 'png'}`;
+      imageUrl = await saveUploadedFile(name, buf, mime);
     }
 
     const ins = await query(

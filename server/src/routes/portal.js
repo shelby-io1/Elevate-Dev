@@ -10,6 +10,7 @@ import {
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA_DIR, ensureDataDir } from '../config/paths.js';
+import { saveUploadedFile } from '../services/files.js';
 
 const router = Router();
 
@@ -251,12 +252,9 @@ router.post('/messages', authRequired, async (req, res) => {
     let mime = null;
     if (image) {
       const buf = Buffer.from(image, 'base64');
-      ensureDataDir();
-      const name = `chat-${Date.now()}.${(imageMimeType || 'image/png').split('/')[1] || 'png'}`;
-      const filePath = join(DATA_DIR, name);
-      writeFileSync(filePath, buf);
-      imageUrl = `/api/files/${name}`;
       mime = imageMimeType || 'image/png';
+      const name = `chat-${Date.now()}.${mime.split('/')[1] || 'png'}`;
+      imageUrl = await saveUploadedFile(name, buf, mime);
     }
 
     const ins = await query(
