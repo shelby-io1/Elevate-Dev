@@ -154,11 +154,17 @@
             btn.textContent = 'Signing in...';
 
             try {
-                await api('/api/auth/signin', {
+                const body = await api('/api/auth/signin', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password }),
                 });
+                if (!body.user || body.user.role !== 'admin') {
+                    try { await api('/api/auth/signout', { method: 'POST' }); } catch (e) { /* ignore */ }
+                    errEl.textContent = 'This account does not have admin permissions.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
                 await checkAuth();
             } catch (err) {
                 errEl.textContent = err.message || 'Sign in failed.';
@@ -776,6 +782,9 @@
         });
 
         $('admin-signout-btn').addEventListener('click', handleSignout);
+        if ($('admin-forbidden-signout-btn')) {
+            $('admin-forbidden-signout-btn').addEventListener('click', handleSignout);
+        }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
