@@ -25,6 +25,7 @@
         var h = 0;
         var running = false;
         var rafId = null;
+        var lastFrameTime = 0;
         var drawLinks = !window.matchMedia('(max-width: 767px)').matches;
         var scrollResumeTimer = null;
         var mouse = { x: null, y: null };
@@ -39,7 +40,7 @@
         });
 
         function resize() {
-            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             w = window.innerWidth;
             h = window.innerHeight;
             canvas.width = Math.floor(w * dpr);
@@ -51,7 +52,7 @@
         }
 
         function spawnParticles() {
-            var count = Math.min(140, Math.max(36, Math.floor((w * h) / 13000)));
+            var count = Math.min(48, Math.max(20, Math.floor((w * h) / 36000)));
             particles = [];
             var palette = ['#10b981', '#34d399', '#06b6d4', '#67e8f9', '#2dd4bf', '#8b5cf6', '#60a5fa'];
             for (var i = 0; i < count; i++) {
@@ -69,11 +70,14 @@
             }
         }
 
-        function draw() {
+        function draw(ts) {
             if (!running) return;
+            rafId = requestAnimationFrame(draw);
+            if (ts && ts - lastFrameTime < 33) return;
+            lastFrameTime = ts || performance.now();
+
             ctx.clearRect(0, 0, w, h);
 
-            var now = performance.now() / 1000;
             var i, j, p, q, dx, dy, dist, alpha;
 
             for (i = 0; i < particles.length; i++) {
@@ -116,8 +120,11 @@
 
             ctx.globalAlpha = 1;
 
-            // Link nearby particles with faint lines (skipped on small screens for perf)
+            // Link nearby particles in a single batched stroke for smooth frame rates
             if (drawLinks) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.10)';
+                ctx.lineWidth = 1;
                 for (i = 0; i < particles.length; i++) {
                     p = particles[i];
                     for (j = i + 1; j < particles.length; j++) {
@@ -125,22 +132,16 @@
                         dx = p.x - q.x;
                         dy = p.y - q.y;
                         dist = dx * dx + dy * dy;
-                        if (dist < 120 * 120) {
-                            var f = 1 - Math.sqrt(dist) / 120;
-                            ctx.beginPath();
+                        if (dist < 115 * 115) {
                             ctx.moveTo(p.x, p.y);
                             ctx.lineTo(q.x, q.y);
-                            ctx.strokeStyle = 'rgba(52, 211, 153, 0.12)';
-                            ctx.lineWidth = 1;
-                            ctx.globalAlpha = f;
-                            ctx.stroke();
                         }
                     }
                 }
+                ctx.stroke();
             }
 
             ctx.globalAlpha = 1;
-            rafId = requestAnimationFrame(draw);
         }
 
         function start() { if (!running) { running = true; rafId = requestAnimationFrame(draw); } }
