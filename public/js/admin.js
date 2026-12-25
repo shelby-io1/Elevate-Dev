@@ -795,13 +795,12 @@
             const refreshBtn = e.target.closest('#admin-refresh-btn');
             if (refreshBtn) {
                 refreshBtn.disabled = true;
-                const orig = refreshBtn.textContent;
-                refreshBtn.textContent = 'Refreshing...';
+                refreshBtn.classList.add('is-spinning');
                 loadDashboard().then((ok) => {
                     if (ok) toast('Dashboard refreshed');
                 }).finally(() => {
                     refreshBtn.disabled = false;
-                    refreshBtn.textContent = orig;
+                    refreshBtn.classList.remove('is-spinning');
                 });
                 return;
             }
@@ -1547,16 +1546,15 @@
         if ($('chat-refresh-btn')) {
             $('chat-refresh-btn').addEventListener('click', async () => {
                 const btn = $('chat-refresh-btn');
-                const orig = btn.textContent;
                 btn.disabled = true;
-                btn.textContent = 'Refreshing...';
+                btn.classList.add('is-spinning');
                 try {
                     await loadChatThreads();
                     if (state.chat.active) await openChatThread(state.chat.active);
                     toast('Inbox refreshed');
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = orig;
+                    btn.classList.remove('is-spinning');
                 }
             });
         }
@@ -1852,14 +1850,13 @@
         if ($('apps-refresh-btn')) {
             $('apps-refresh-btn').addEventListener('click', async () => {
                 const btn = $('apps-refresh-btn');
-                const orig = btn.textContent;
                 btn.disabled = true;
-                btn.textContent = 'Refreshing...';
+                btn.classList.add('is-spinning');
                 try {
                     await refreshApplications(true);
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = orig;
+                    btn.classList.remove('is-spinning');
                 }
             });
         }
