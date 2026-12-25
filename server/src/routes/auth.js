@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { signUp, signIn, signOut } from '../services/neonAuth.js';
-import { getOrCreateUserByAuthId, authRequired, COOKIE_NAME } from '../middleware/auth.js';
+import { getOrCreateUserByAuthId, authRequired, COOKIE_NAME, ADMIN_COOKIE_NAME } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -16,7 +16,7 @@ const authLimiter = rateLimit({
 const COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: '/',
 };
@@ -57,12 +57,13 @@ router.post('/signup', authLimiter, async (req, res) => {
 
 router.post('/signin', authLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, scope } = req.body || {};
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
     const data = await signIn({ email, password });
     const user = data.user;
     const appUser = await getOrCreateUserByAuthId(user.id, { email: user.email, name: user.name });
-    if (data.token) res.cookie(COOKIE_NAME, data.token, COOKIE_OPTS);
+    const targetCookie = scope === 'admin' ? ADMIN_COOKIE_NAME : COOKIE_NAME;
+    if (data.token) res.cookie(targetCookie, data.token, COOKIE_OPTS);
     res.json({ user: serializeUser(appUser, user.email), success: true });
   } catch (err) {
     console.error('[auth/signin]', err.message);
@@ -75,12 +76,14 @@ router.post('/signin', authLimiter, async (req, res) => {
   }
 });
 
-router.post('/signout', authRequired, async (req, res) => {
+router.post('/signout', async (req, res) => {
+  const scope = req.body?.scope || req.query?.scope;
+  const cookieName = scope === 'admin' ? ADMIN_COOKIE_NAME : COOKIE_NAME;
   try {
-    const token = req.cookies?.[COOKIE_NAME];
+    const token = req.cookies?.[cookieName];
     if (token) await signOut(token).catch(() => {});
   } catch {}
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.clearCookie(cookieName, { path: '/' });
   res.json({ success: true });
 });
 

@@ -57,7 +57,7 @@
     }
 
     async function api(path, options) {
-        const res = await fetch(path, Object.assign({ credentials: 'same-origin' }, options));
+        const res = await fetch(path, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options));
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
             const err = new Error(body.error || ('Request failed (' + res.status + ')'));
@@ -116,7 +116,7 @@
     async function checkAuth() {
         const bar = $('admin-session-bar');
         try {
-            const body = await api('/api/auth/me');
+            const body = await api('/api/auth/me?scope=admin');
             if (body.user && body.user.role === 'admin') {
                 state.user = body.user;
                 showView('admin-dashboard-view');
@@ -137,7 +137,13 @@
     }
 
     async function handleSignout() {
-        try { await api('/api/auth/signout', { method: 'POST' }); } catch (e) { /* ignore */ }
+        try {
+            await api('/api/auth/signout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scope: 'admin' }),
+            });
+        } catch (e) { /* ignore */ }
         window.location.reload();
     }
 
@@ -157,10 +163,16 @@
                 const body = await api('/api/auth/signin', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password }),
+                    body: JSON.stringify({ email, password, scope: 'admin' }),
                 });
                 if (!body.user || body.user.role !== 'admin') {
-                    try { await api('/api/auth/signout', { method: 'POST' }); } catch (e) { /* ignore */ }
+                    try {
+                        await api('/api/auth/signout', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ scope: 'admin' }),
+                        });
+                    } catch (e) { /* ignore */ }
                     errEl.textContent = 'This account does not have admin permissions.';
                     errEl.classList.remove('hidden');
                     return;
@@ -522,8 +534,15 @@
             renderApplications(appsBody.summary);
             loadChatThreads();
         } catch (err) {
+            if (err.status === 401) {
+                showView('admin-login-view');
+                toast('Session expired. Please sign in again.', true);
+                return false;
+            }
             toast('Failed to load dashboard: ' + err.message, true);
+            return false;
         }
+        return true;
     }
 
     /* ---------- site pages ---------- */
@@ -773,7 +792,19 @@
             if (e.target.closest('#dash-open-settings')) { activateSitePage('home'); return; }
             if (e.target.closest('#admin-modal-close') || e.target.closest('#admin-item-cancel')) { closeModal(); return; }
             if (e.target === $('admin-modal-overlay')) { closeModal(); return; }
-            if (e.target.closest('#admin-refresh-btn')) { loadDashboard(); return; }
+            const refreshBtn = e.target.closest('#admin-refresh-btn');
+            if (refreshBtn) {
+                refreshBtn.disabled = true;
+                const orig = refreshBtn.textContent;
+                refreshBtn.textContent = 'Refreshing...';
+                loadDashboard().then((ok) => {
+                    if (ok) toast('Dashboard refreshed');
+                }).finally(() => {
+                    refreshBtn.disabled = false;
+                    refreshBtn.textContent = orig;
+                });
+                return;
+            }
         });
 
         $('admin-item-form').addEventListener('submit', (e) => {
@@ -1514,9 +1545,19 @@
             });
         }
         if ($('chat-refresh-btn')) {
-            $('chat-refresh-btn').addEventListener('click', () => {
-                loadChatThreads();
-                if (state.chat.active) openChatThread(state.chat.active);
+            $('chat-refresh-btn').addEventListener('click', async () => {
+                const btn = $('chat-refresh-btn');
+                const orig = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Refreshing...';
+                try {
+                    await loadChatThreads();
+                    if (state.chat.active) await openChatThread(state.chat.active);
+                    toast('Inbox refreshed');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = orig;
+                }
             });
         }
 
@@ -1679,14 +1720,22 @@
     }
 
     /* ---------- applications ---------- */
-    async function refreshApplications() {
+    async function refreshApplications(showFeedback) {
         try {
             const qs = state.appFilter ? '?status=' + encodeURIComponent(state.appFilter) : '';
             const res = await api('/api/admin/applications' + qs);
             state.applications = res.data || [];
             renderApplications(res.summary);
+            if (showFeedback) toast('Applications refreshed');
+            return true;
         } catch (err) {
+            if (err.status === 401) {
+                showView('admin-login-view');
+                toast('Session expired. Please sign in again.', true);
+                return false;
+            }
             toast('Failed to load applications: ' + err.message, true);
+            return false;
         }
     }
 
@@ -1801,7 +1850,18 @@
             $('apps-edit-payment-btn').addEventListener('click', () => activateSitePage('payment'));
         }
         if ($('apps-refresh-btn')) {
-            $('apps-refresh-btn').addEventListener('click', refreshApplications);
+            $('apps-refresh-btn').addEventListener('click', async () => {
+                const btn = $('apps-refresh-btn');
+                const orig = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Refreshing...';
+                try {
+                    await refreshApplications(true);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = orig;
+                }
+            });
         }
         if ($('admin-proof-close')) {
             $('admin-proof-close').addEventListener('click', closeProofModal);

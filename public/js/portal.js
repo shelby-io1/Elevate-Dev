@@ -656,7 +656,7 @@ async function init() {
   setupPortalChat();
 
   const { status, body } = await apiGet('/api/auth/me');
-  if (status === 200 && body.user) {
+  if (status === 200 && body.user && body.user.role !== 'admin') {
     portalUser = body.user;
     currentPortalEmail = body.user.email;
     const emailInput = $('ol-email-input');
@@ -667,7 +667,7 @@ async function init() {
       loadChatMessages();
     }
   } else {
-    // Logged out -> show login form
+    // Logged out (or admin browsing Intern Portal) -> show login form without wiping session
     showSearch();
   }
 }

@@ -22,6 +22,7 @@ function getAudience() {
 }
 
 export const COOKIE_NAME = 'edev_session';
+export const ADMIN_COOKIE_NAME = 'edev_admin_session';
 
 export async function getOrCreateUserByAuthId(authId, { email = '', name = '' } = {}) {
   let r = await query('SELECT * FROM users WHERE auth_id = $1', [authId]);
@@ -78,7 +79,12 @@ export function authRequired(req, res, next) {
     const bearer = req.headers.authorization?.startsWith('Bearer ')
       ? req.headers.authorization.slice(7)
       : null;
-    const cookieToken = req.cookies?.[COOKIE_NAME];
+    const isAdminScope = req.baseUrl?.startsWith('/api/admin')
+      || req.query?.scope === 'admin'
+      || req.body?.scope === 'admin';
+    const cookieToken = isAdminScope
+      ? (req.cookies?.[ADMIN_COOKIE_NAME] || req.cookies?.[COOKIE_NAME])
+      : req.cookies?.[COOKIE_NAME];
 
     if (bearer) {
       const payload = await verifyJwt(bearer);
