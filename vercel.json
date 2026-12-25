@@ -10,7 +10,7 @@
     { "source": "/training/:path*", "destination": "/internships.html", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/intern-portal/(.*)", "destination": "/intern-portal.html" },
     { "source": "/admin/(.*)", "destination": "/admin.html" },
     { "source": "/verify", "destination": "/verification.html" },
