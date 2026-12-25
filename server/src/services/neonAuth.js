@@ -12,8 +12,7 @@ function getAuthUrl() {
 
 async function call(path, { method = 'GET', body, token } = {}) {
   const authUrl = getAuthUrl();
-  const origin = process.env.APP_ORIGIN
-    || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+  const origin = process.env.NEON_AUTH_ORIGIN || new URL(authUrl).origin;
   const headers = { Origin: origin };
   if (token) headers['X-Auth-Token'] = token;
   if (body !== undefined) {

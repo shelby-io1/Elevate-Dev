@@ -66,7 +66,10 @@ router.post('/signin', authLimiter, async (req, res) => {
     res.json({ user: serializeUser(appUser, user.email), success: true });
   } catch (err) {
     console.error('[auth/signin]', err.message);
-    const isAuthFailure = err.status === 400 || err.status === 401 || /invalid/i.test(err.message || '');
+    const isAuthFailure =
+      err.status === 400
+      || err.status === 401
+      || /invalid\s+(email|password|credentials)/i.test(err.message || '');
     const msg = isAuthFailure ? 'Invalid email or password' : err.message || 'Sign in failed';
     res.status(isAuthFailure ? 401 : 500).json({ error: msg });
   }
